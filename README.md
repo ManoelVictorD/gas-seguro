@@ -82,6 +82,20 @@ cd ../firmware && pio run -e esp32dev # compila o firmware (sem hardware)
 
 ESP32 + PlatformIO + Arduino core 3.x (C++) · MQ-2 · célula de carga 5 kg + HX711 · servo SG90 · MQTT Mosquitto (Docker) · Node 20 + Fastify + React · simulador TypeScript · Vitest + PlatformIO test nativo · CI (GitHub Actions + Trivy + Gitleaks).
 
+## Próximos passos / Roadmap (v2 — fora da v1)
+
+A v1 é a versão recomendada; as expansões abaixo já estão definidas e documentadas (sem promessa de prazo):
+
+- **Multi-botijão** (vários sensores, um painel).
+- **Detector certificado como sensor primário** (o MQ-2 passa a secundário).
+- **Histórico em banco** (SQLite/Postgres) com retenção e exportação.
+- **Conta em nuvem opcional** (com TLS mútuo no MQTT) — hoje é só local.
+- **App mobile** (notificação push nativa em vez de WhatsApp não oficial).
+- **Modo de teste de estanqueidade** (subida controlada após fechar a válvula).
+- **OTA de firmware com assinatura**.
+
+Detalhes em [`docs/architecture.md`](docs/architecture.md).
+
 ## Licença
 
 MIT — ver [LICENSE](LICENSE).
