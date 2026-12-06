@@ -15,6 +15,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY server ./server
+# Remove o npm do runtime: o npm empacotado na imagem base traz pacotes com
+# CVEs conhecidas (tar, cross-spawn, minimatch...) e não é usado em runtime
+# (só `node server/server.mjs`). Mesmo padrão dos outros repos da casa.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx
 USER node
 EXPOSE 3000
 CMD ["node", "server/server.mjs"]

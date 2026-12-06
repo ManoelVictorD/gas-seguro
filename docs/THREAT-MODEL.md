@@ -167,5 +167,8 @@ conferindo o histórico. Não há banco de dados a perder.
 A imagem do painel é construída e varrida por Trivy no CI (job
 `docker-panel`, a partir deste pente fino) — antes, só as dependências em
 `package-lock.json` eram varridas (Trivy fs). O Dockerfile final faz
-`apk upgrade` para não embarcar CVEs do SO com fix disponível (o Trivy da
-imagem falhou sem ele na primeira versão do job).
+`apk upgrade` (CVEs do SO com fix) e remove o npm do runtime — o npm
+empacotado na imagem base traz pacotes com CVEs conhecidas (tar,
+cross-spawn, minimatch...) e não é usado em runtime. Sem a remoção, o
+Trivy da imagem falha (49 achados CRITICAL/HIGH no `node:20-alpine` puro,
+reproduzido localmente com o Trivy 0.77.0).
