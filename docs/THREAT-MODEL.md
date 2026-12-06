@@ -16,7 +16,7 @@
 | Senha de Wi-Fi vazada no repo | Acesso à rede da casa | `secrets.h` no `.gitignore`; `secrets.h.example` sem valores; Gitleaks com histórico completo no CI |
 | Sessão do WhatsApp roubada | Mensagens em nome do número dedicado | Sessão em volume local (`panel/auth/`, no `.gitignore`); número dedicado (nunca o pessoal) |
 | Comando `rearmar` acidental no painel | Sistema volta a "normal" com gás ainda presente | Rearme recusado se `gas_ratio ≥ 2,5`; rearme físico exige botão no hardware |
-| Dependência comprometida (supply chain) | Código malicioso no build | Lockfiles versionados; Dependabot; Trivy no CI; Baileys pinado em 6.7.24 |
+| Dependência comprometida (supply chain) | Código malicioso no build | Lockfiles versionados; Dependabot; Trivy no CI; Baileys 6.7.24 como import dinâmico opcional (não está no lockfile — Dependabot não o cobre; a versão está fixada no código em `panel/server/whatsapp.mjs`) |
 
 ## O que NÃO é ameaça deste projeto
 - O projeto não guarda dado pessoal (sem nome, sem endereço, sem telefone no código — só o número do WhatsApp por variável de ambiente, quando habilitado).
@@ -67,7 +67,7 @@ Implementadas nesta data; cada item tem teste automatizado ou evidência em
 - **Testes do painel no CI**: `npm test` (Node test runner,
   `panel/server/server.test.mjs`, 11 testes) passou a rodar no job
   `panel-build` do CI.
-- **Branch protection**: `main` exige PR + status checks do CI (verificado
+- **Branch protection**: `main` exige status checks do CI (sem exigir PR) (verificado
   via API; pushes via API do mantenedor continuam funcionando).
 
 ## Autenticação MQTT (capacidade implementada; ativação opt-in)
@@ -111,3 +111,59 @@ O aviso de protótipo não certificado e o 193 continuam no topo do README e
 no `SECURITY.md`: o MQ-2 **não é um dispositivo de segurança certificado**;
 em caso de cheiro de gás, ventile e chame os bombeiros (193). Nada neste
 trabalho muda o status de protótipo do projeto.
+
+## Cadeia de suprimentos (A17–A19, A25)
+
+- **Actions fixadas por SHA** (A17): todo `uses:` do CI usa SHA de commit, não
+  tag móvel — uma tag pode ser reescrita, o SHA não. O Dependabot
+  (github-actions) propõe a atualização quando sai versão nova.
+- **Scorecard** (A18): workflow `.github/workflows/scorecard.yml` (OSSF,
+  semanal às segundas 06:00 UTC + sob demanda), publica o resultado no code
+  scanning. Não bloqueia nada — é medição.
+- **SARIF + CodeQL estendido** (A19): Semgrep (bloqueante) envia SARIF com
+  `upload-sarif@v4`; CodeQL com `queries: security-extended`.
+- **SBOM** (A25): o CI gera um SBOM CycloneDX (`sbom.cdx.json`) a cada run e
+  o publica como artefato do workflow.
+- **Permissões mínimas do CI** (A23): topo `contents: read`; só o job do
+  Semgrep tem `security-events: write` (e o job que publica o SBOM tem
+  `actions: write`).
+
+## Plano de resposta a incidente (A26)
+
+Se algo der errado (segredo vazado, acesso indevido, dado exposto, serviço
+fora do ar por causa de ataque):
+
+1. **Quem**: o mantenedor (Manoel Victor Duarte — victorduarterabelo@gmail.com)
+   é o responsável pela resposta; não há equipe de plantão.
+2. **Conter**: desligar o painel e o broker MQTT (`docker compose stop`), trocar as credenciais MQTT (`mosquitto/passwd`), regrave o firmware se o segredo estiver nele, e rearmar o sistema manualmente.
+3. **Prazo**: contenção em até 24h após a detecção; correção definitiva na
+   próxima release (ou imediatamente, se o risco for crítico).
+4. **Comunicar**: sem dado pessoal no sistema, não há titular a avisar; avise quem usa o painel localmente e registre o incidente.
+5. **Registrar**: anotar data, escopo, causa raiz e ação tomada neste
+   THREAT-MODEL — nunca apenas "trocar e esquecer".
+
+## Monitoramento (A28)
+
+Sem monitoramento externo: o serviço é auto-hospedado em localhost, sem URL
+pública para monitorar. O que existe: healthcheck do painel (`/api/health`), logs do painel e do broker, e o alerta de saúde do CI.. Alerta externo (UptimeRobot
+ou similar) só faz sentido se o serviço ganhar URL pública — decisão futura
+do mantenedor.
+
+## Backup e restauração (B12)
+
+Os eventos vivem em `panel/data/events.json` (teto de 500, efêmero por
+desenho) e são reconstruíveis a partir do MQTT retain; firmware, configs e
+`docker-compose.yml` estão no Git. Backup diário no host:
+
+```bash
+cp panel/data/events.json "backup-events-$(date +%F).json"
+```
+
+Teste de restore mensal: copiar o arquivo de volta e reiniciar o painel,
+conferindo o histórico. Não há banco de dados a perder.
+
+## Cadeia de suprimentos — painel
+
+A imagem do painel é construída e varrida por Trivy no CI (job
+`docker-panel`, a partir deste pente fino) — antes, só as dependências em
+`package-lock.json` eram varridas (Trivy fs).
