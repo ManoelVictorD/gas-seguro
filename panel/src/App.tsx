@@ -19,19 +19,27 @@ interface GasEvent {
 }
 
 const STATE_LABEL: Record<Estado, string> = {
-  normal: "Normal",
-  atencao: "Atenção",
+  normal: "Seguro — sem vazamento",
+  atencao: "Atenção — gás elevado",
   alerta: "Alerta — vazamento suspeito",
-  emergencia: "EMERGÊNCIA — gás cortado",
-  falha: "Falha no sensor",
+  emergencia: "Crítico — gás cortado",
+  falha: "Crítico — falha no sensor",
+};
+
+const STATE_ICON: Record<Estado, string> = {
+  normal: "✓",
+  atencao: "▲",
+  alerta: "⚠",
+  emergencia: "✕",
+  falha: "⚠",
 };
 
 const STATE_COLOR: Record<Estado, string> = {
-  normal: "#00d4b8",
-  atencao: "#ffb020",
-  alerta: "#ff7a1a",
-  emergencia: "#ff4d4d",
-  falha: "#ff4d4d",
+  normal: "#16a34a",
+  atencao: "#ea580c",
+  alerta: "#ea580c",
+  emergencia: "#dc2626",
+  falha: "#dc2626",
 };
 
 function Sparkline({ points, color }: { points: number[]; color: string }) {
@@ -103,6 +111,7 @@ export default function App() {
 
   return (
     <div className="page">
+      <div className="topbar" aria-hidden="true" />
       <div className="disclaimer" role="alert">
         <strong>⚠ Auxílio de segurança em protótipo — NÃO é um detector certificado.</strong> Não
         substitui detector certificado nem a inspeção do botijão/regulador. Em caso de cheiro de
@@ -111,11 +120,12 @@ export default function App() {
 
       <header className="header">
         <div>
+          <p className="eyebrow">Sala de controle · GLP · Monitor em tempo real</p>
           <h1>gas-seguro</h1>
           <p>Detecção de vazamento de GLP • nível do botijão • corte automático</p>
         </div>
-        <div className="state-badge" style={{ borderColor: STATE_COLOR[estado] }}>
-          <span className="dot" style={{ background: STATE_COLOR[estado] }} />
+        <div className={`state-badge st-${estado}`} style={{ borderColor: STATE_COLOR[estado] }}>
+          <span className="state-icon" aria-hidden="true">{STATE_ICON[estado]}</span>
           {hasData ? STATE_LABEL[estado] : "Sem dados — inicie o simulador"}
         </div>
       </header>
@@ -159,9 +169,9 @@ export default function App() {
         <section className="card" aria-label="Gráficos">
           <h2>Gás e peso — últimas leituras</h2>
           <h3>Razão de gás (× baseline)</h3>
-          <Sparkline points={gasPoints} color="#00d4b8" />
+          <Sparkline points={gasPoints} color="#ea580c" />
           <h3>Peso do botijão (kg)</h3>
-          <Sparkline points={pesoPoints} color="#ffb020" />
+          <Sparkline points={pesoPoints} color="#f9fafb" />
         </section>
 
         <section className="card" aria-label="Comandos">

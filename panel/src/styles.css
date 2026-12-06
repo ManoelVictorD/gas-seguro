@@ -1,55 +1,140 @@
+/* GAS-SEGURO — Painel de controle industrial.
+   Design system "sala de controle": aço, precisão, o alerta que não dá
+   para ignorar. Paleta: grafite #111827, aço #374151, laranja-perigo
+   #EA580C, vermelho-sinal #DC2626, off-white #F9FAFB, cinza #9CA3AF.
+   Verde #16A34A só no indicador de SEGURO. Sem azul-marinho, sem teal,
+   sem âmbar. Status nunca só por cor: sempre ícone + texto + cor. */
+
 :root {
-  --navy: #0a1628;
-  --navy-2: #10233d;
-  --teal: #00d4b8;
-  --amber: #ffb020;
-  --red: #ff4d4d;
-  --text: #e8f0f8;
-  --muted: #9db4cc;
-  --border: #22395a;
+  --grafite: #111827;
+  --superficie: #1f2937;
+  --aco: #374151;
+  --aco-claro: #4b5563;
+  --laranja: #ea580c;
+  --laranja-escuro: #c2410c;
+  --vermelho: #dc2626;
+  --vermelho-escuro: #b91c1c;
+  --texto: #f9fafb;
+  --cinza: #9ca3af;
+  --verde-seguro: #16a34a;
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: Inter, "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
-  background: var(--navy);
-  color: var(--text);
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-color: var(--grafite);
+  background-image:
+    repeating-linear-gradient(0deg, rgb(156 163 175 / 0.05) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(90deg, rgb(156 163 175 / 0.05) 0 1px, transparent 1px 56px);
+  color: var(--texto);
+  font-family: var(--sans);
 }
-code { color: var(--teal); }
 
-.page { max-width: 1080px; margin: 0 auto; padding: 16px; }
+::selection { background: var(--laranja); color: #fff; }
+code { color: var(--laranja); font-family: var(--mono); }
 
+:focus-visible {
+  outline: 2px solid var(--laranja);
+  outline-offset: 2px;
+}
+
+.page { max-width: 1120px; margin: 0 auto; padding: 0 16px 16px; }
+
+/* Faixa superior da sala de controle */
+.topbar {
+  height: 6px;
+  margin: 0 -16px;
+  background: var(--laranja);
+}
+
+/* Aviso de protótipo: faixa de alerta, nunca discreto */
 .disclaimer {
-  background: #3a1500;
-  border: 1px solid var(--amber);
-  border-radius: 10px;
+  margin-top: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--aco);
+  border-left: 6px solid var(--laranja);
+  border-radius: 2px;
   padding: 12px 16px;
   font-size: 14px;
   line-height: 1.5;
 }
+.disclaimer strong { color: var(--texto); }
 
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
-  margin: 20px 0;
+  margin: 24px 0 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--aco);
 }
-.header h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; }
-.header p { margin: 4px 0 0; color: var(--muted); }
+.eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--laranja);
+}
+.header h1 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.header h1::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 4px;
+  margin-top: 10px;
+  background: var(--laranja);
+}
+.header p { margin: 10px 0 0; color: var(--cinza); font-size: 15px; }
 
+/* Indicador de status: ícone + texto + cor, sempre os três */
 .state-badge {
   display: flex;
   align-items: center;
-  gap: 8px;
-  border: 2px solid var(--teal);
-  border-radius: 999px;
-  padding: 10px 16px;
-  font-weight: 700;
+  gap: 10px;
+  min-width: 260px;
+  border: 2px solid var(--cinza);
+  border-radius: 4px;
+  padding: 12px 16px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--superficie);
 }
-.dot { width: 12px; height: 12px; border-radius: 50%; }
+.state-badge .state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid currentcolor;
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+.state-badge .dot { display: none; }
+.state-badge.st-normal { border-color: var(--verde-seguro); color: var(--verde-seguro); }
+.state-badge.st-atencao,
+.state-badge.st-alerta { border-color: var(--laranja); color: var(--laranja); }
+.state-badge.st-emergencia,
+.state-badge.st-falha { border-color: var(--vermelho); color: var(--vermelho); }
 
 .grid {
   display: grid;
@@ -57,43 +142,131 @@ code { color: var(--teal); }
   gap: 16px;
 }
 .card {
-  background: var(--navy-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px 20px;
+  background: var(--superficie);
+  border: 1px solid var(--aco);
+  border-top: 3px solid var(--aco);
+  border-radius: 2px;
+  padding: 18px 20px;
 }
 .card.wide { grid-column: 1 / -1; }
-.card h2 { margin: 0 0 12px; font-size: 18px; }
-.card h3 { margin: 14px 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
-
-.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
-.metrics dt { font-size: 13px; color: var(--muted); }
-.metrics dd { margin: 2px 0 0; font-size: 24px; font-weight: 800; }
-
-.spark { width: 100%; height: 48px; display: block; }
-.spark-empty { color: var(--muted); font-size: 13px; }
-
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-button {
-  background: var(--teal);
-  color: var(--navy);
-  border: none;
-  border-radius: 8px;
-  padding: 10px 14px;
+.card h2 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.card h2::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: var(--laranja);
+}
+.card h3 {
+  margin: 16px 0 6px;
+  font-family: var(--mono);
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+
+/* Leituras de sensores: números grandes, mono, tabulares */
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.metrics > div {
+  background: var(--grafite);
+  border: 1px solid var(--aco);
+  border-radius: 2px;
+  padding: 12px 14px;
+}
+.metrics dt {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+.metrics dd {
+  margin: 6px 0 0;
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--texto);
+}
+.metrics dd .unit { font-size: 15px; color: var(--cinza); }
+
+.spark { width: 100%; height: 56px; display: block; }
+.spark-empty { color: var(--cinza); font-size: 13px; font-family: var(--mono); }
+
+/* Ações: laranja-perigo, rótulo em caixa alta, confirmação visual clara */
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+button {
+  background: var(--laranja);
+  color: #fff;
+  border: 2px solid var(--laranja);
+  border-radius: 2px;
+  padding: 12px 16px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
 }
+button:hover:not(:disabled) { background: var(--laranja-escuro); border-color: var(--laranja-escuro); }
 button:disabled { opacity: 0.5; cursor: wait; }
-button.danger { background: var(--red); color: #fff; }
-.msg { margin-top: 12px; font-size: 14px; }
-.muted { color: var(--muted); }
-.fineprint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+button.danger { background: var(--vermelho); border-color: var(--vermelho); }
+button.danger:hover:not(:disabled) { background: var(--vermelho-escuro); border-color: var(--vermelho-escuro); }
+.msg {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--aco);
+  border-left: 4px solid var(--laranja);
+  background: var(--grafite);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.muted { color: var(--cinza); }
+.fineprint { font-size: 12px; color: var(--cinza); line-height: 1.6; }
+.fineprint code { font-size: 12px; }
 
+/* Histórico de eventos: grade técnica, timestamps em mono */
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--aco); }
+th {
+  font-family: var(--mono);
+  color: var(--cinza);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+td:first-child { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr:hover { background: var(--grafite); }
 
-.footer { margin: 24px 0 8px; color: var(--muted); font-size: 13px; text-align: center; }
+.footer {
+  margin: 24px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--aco);
+  color: var(--cinza);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .header h1 { font-size: 28px; }
+  .state-badge { min-width: 0; width: 100%; }
+  .metrics dd { font-size: 26px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
