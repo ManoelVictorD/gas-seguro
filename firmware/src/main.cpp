@@ -35,6 +35,15 @@
 #define MQTT_BROKER "192.168.0.100"
 #define MQTT_PORT 1883
 #endif
+// Autenticação MQTT opcional (ver docs/THREAT-MODEL.md): quando o broker
+// exige usuário/senha, defina MQTT_USER/MQTT_PASSWORD no secrets.h.
+// O #ifndef mantém compatível o secrets.h antigo (sem esses campos).
+#ifndef MQTT_USER
+#define MQTT_USER ""
+#endif
+#ifndef MQTT_PASSWORD
+#define MQTT_PASSWORD ""
+#endif
 
 using namespace gasseguro;
 
@@ -94,37 +103,57 @@ static void setValveClosed(bool closed) {
 }
 
 static void onMqttCommand(char* topic, uint8_t* payload, unsigned int length) {
+  (void)topic;
+  // Payload limitado: o comando é um JSON curto {"acao":"...","ts":"..."}.
+  if (length == 0 || length > 256) return;
   String msg;
+  msg.reserve(length);
   for (unsigned int i = 0; i < length; i++) msg += static_cast<char>(payload[i]);
+  // Extrai o valor EXATO do campo "acao" e compara por igualdade — nada de
+  // substring: um payload com "rearmar" em outro campo não dispara nada.
+  const String kKey = "\"acao\":\"";
+  const int start = msg.indexOf(kKey);
+  if (start < 0) return;
+  const int valueStart = start + static_cast<int>(kKey.length());
+  const int valueEnd = msg.indexOf('"', valueStart);
+  if (valueEnd < 0 || valueEnd - valueStart > 32) return;
+  const String acao = msg.substring(valueStart, valueEnd);
   const uint32_t now = millis();
-  if (msg.indexOf("teste_buzzer") >= 0) {
+  if (acao == "teste_buzzer") {
     digitalWrite(kPinBuzzer, HIGH);
     delay(2000);
     digitalWrite(kPinBuzzer, LOW);
     publishEvent("comando", "teste de buzzer executado");
-  } else if (msg.indexOf("simular_vazamento") >= 0) {
+  } else if (acao == "simular_vazamento") {
     // Simulação: força a máquina para emergência (teste do pipeline).
     Reading r{4.5f, remainingPct(20.0f), true, now};
     Transition t;
     MachineStep(machine, r, &t);
     publishEvent("comando", "vazamento simulado pelo painel");
-  } else if (msg.indexOf("rearmar") >= 0) {
+  } else if (acao == "rearmar") {
     Reading r{1.0f, remainingPct(20.0f), true, now};
     if (MachineRearm(machine, r)) {
       publishEvent("comando", "sistema rearmado manualmente");
     } else {
       publishEvent("comando", "rearme recusado: gás ainda alto ou sensor falho");
     }
-  } else if (msg.indexOf("silenciar") >= 0) {
+  } else if (acao == "silenciar") {
     MachineSilence(machine, now);
     publishEvent("comando", "buzzer silenciado por 5 min");
   }
+  // Ação desconhecida: ignorada (sem publicar evento).
 }
 
 static void connectMqtt() {
   if (mqtt.connected()) return;
   if (WiFi.status() != WL_CONNECTED) return;
-  if (mqtt.connect("gas-seguro-esp32")) {
+  // Autenticação MQTT quando configurada (MQTT_USER/MQTT_PASSWORD no
+  // secrets.h); sem ela, conecta anônimo (broker local, ver THREAT-MODEL).
+  const bool useAuth = MQTT_USER[0] != '\0';
+  const bool connected = useAuth
+      ? mqtt.connect("gas-seguro-esp32", MQTT_USER, MQTT_PASSWORD)
+      : mqtt.connect("gas-seguro-esp32");
+  if (connected) {
     mqtt.subscribe(kMqttTopicCommand);
   }
 }

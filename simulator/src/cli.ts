@@ -23,6 +23,16 @@ function arg(name: string, fallback: string): string {
 
 const scenario = (arg("--scenario", "normal") as Scenario) || "normal";
 const broker = process.env.MQTT_BROKER ?? "";
+// Autenticação MQTT opcional (ver docs/THREAT-MODEL.md): quando o broker
+// exige usuário/senha, defina MQTT_USER/MQTT_PASSWORD no ambiente.
+const mqttUser = process.env.MQTT_USER ?? "";
+const mqttPassword = process.env.MQTT_PASSWORD ?? "";
+const VALID_COMMANDS: ReadonlySet<string> = new Set([
+  "teste_buzzer",
+  "simular_vazamento",
+  "rearmar",
+  "silenciar",
+]);
 
 const sim = new Simulator({
   scenario,
@@ -37,15 +47,21 @@ const sim = new Simulator({
 
 let client: mqtt.MqttClient | null = null;
 if (broker) {
-  client = mqtt.connect(broker);
+  client = mqtt.connect(broker, mqttUser ? { username: mqttUser, password: mqttPassword } : {});
   client.on("connect", () => {
     console.log(`gas-seguro: simulador conectado ao broker ${broker} (cenário ${scenario})`);
     client!.subscribe(TOPICS.command);
   });
   client.on("message", (_topic, message) => {
     try {
-      const { acao } = JSON.parse(message.toString()) as { acao: CommandAction };
-      console.log(`comando recebido: ${acao} → ${sim.handleCommand(acao)}`);
+      const parsed = JSON.parse(message.toString()) as { acao?: unknown };
+      // Só comandos conhecidos chegam ao simulador (allowlist exata — nada
+      // de substring: um payload com "rearmar" em outro campo não dispara).
+      if (typeof parsed.acao !== "string" || !VALID_COMMANDS.has(parsed.acao)) {
+        console.log("comando inválido ignorado (ação desconhecida)");
+        return;
+      }
+      console.log(`comando recebido: ${parsed.acao} → ${sim.handleCommand(parsed.acao as CommandAction)}`);
     } catch {
       console.log("comando inválido ignorado (JSON malformado)");
     }

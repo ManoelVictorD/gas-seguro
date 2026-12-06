@@ -2,6 +2,7 @@
 # Segredos (nunca commitar)
 .env
 firmware/src/secrets.h
+mosquitto/passwd
 panel/data/
 panel/auth/
 simulator/auth/

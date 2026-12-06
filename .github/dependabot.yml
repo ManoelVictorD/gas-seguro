@@ -12,6 +12,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: docker
+    directory: /panel
+    schedule:
+      interval: weekly
   - package-ecosystem: pip
     directory: /firmware
     schedule:

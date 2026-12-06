@@ -8,6 +8,12 @@
  *   POST /api/command {acao}, GET /api/health.
  * - Eventos persistidos em data/events.json (append-only, local, sem nuvem).
  * - Nenhum dado pessoal é registrado; eventos só têm metadados.
+ * - Segurança: security headers em todas as respostas; rate limit na API
+ *   (10 req/min por IP no POST /api/command — comando que mexe na válvula —
+ *   e 120 req/min nas leituras); validação com allowlist em tudo que entra
+ *   (telemetria MQTT, eventos MQTT, corpo do comando); sem CORS (same-origin).
+ *   O broker Mosquitto é só local (127.0.0.1); autenticação MQTT é opcional
+ *   por env (MQTT_USER/MQTT_PASSWORD) — ver docs/THREAT-MODEL.md.
  */
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
@@ -22,13 +28,84 @@ const DATA_DIR = join(ROOT, "data");
 const EVENTS_FILE = join(DATA_DIR, "events.json");
 
 const BROKER = process.env.MQTT_BROKER ?? "";
+const MQTT_USER = process.env.MQTT_USER ?? "";
+const MQTT_PASSWORD = process.env.MQTT_PASSWORD ?? "";
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
 
 const VALID_ACTIONS = new Set(["teste_buzzer", "simular_vazamento", "rearmar", "silenciar"]);
+const VALID_STATES = new Set(["normal", "atencao", "alerta", "emergencia", "falha"]);
 
-export function createServer({ mqttClient = null, clock = () => new Date() } = {}) {
-  const app = Fastify({ logger: false });
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; " +
+    "form-action 'self'; img-src 'self' data:; script-src 'self'; " +
+    "style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+};
+
+/** Rate limit em memória (janela fixa por chave). Retorna os segundos de espera ou 0. */
+function createRateLimiter(max, windowMs) {
+  const hits = new Map();
+  return (key, now = Date.now()) => {
+    const entry = hits.get(key);
+    if (!entry || now - entry.windowStart >= windowMs) {
+      hits.set(key, { count: 1, windowStart: now });
+      return 0;
+    }
+    entry.count += 1;
+    if (entry.count <= max) return 0;
+    return Math.max(1, Math.ceil((entry.windowStart + windowMs - now) / 1000));
+  };
+}
+
+/** Número finito dentro da faixa, ou null quando inválido. */
+function finiteInRange(value, min, max) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (value < min || value > max) return null;
+  return value;
+}
+
+/**
+ * Sanitiza a telemetria vinda do MQTT: só os campos conhecidos, com faixas
+ * plausíveis; qualquer campo fora do formato é descartado (nunca quebra o
+ * painel e nunca entra dado arbitrário no histórico). Retorna null quando o
+ * estado é inválido (telemetria descartada).
+ */
+function sanitizeTelemetry(data, clock) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  if (typeof data.estado !== "string" || !VALID_STATES.has(data.estado)) return null;
+  const ts = typeof data.ts === "number" ? String(data.ts) : typeof data.ts === "string" && data.ts.length <= 64 ? data.ts : null;
+  return {
+    gas_ppm: data.gas_ppm === null ? null : finiteInRange(data.gas_ppm, 0, 100000),
+    gas_ratio: finiteInRange(data.gas_ratio, 0, 100),
+    peso_kg: finiteInRange(data.peso_kg, 0, 100),
+    pct_restante: finiteInRange(data.pct_restante, 0, 100),
+    dias_restantes: data.dias_restantes === null ? null : finiteInRange(data.dias_restantes, 0, 3650),
+    estado: data.estado,
+    ts: ts ?? clock().toISOString(),
+    receivedAt: clock().toISOString(),
+  };
+}
+
+/** Sanitiza um evento vindo do MQTT: só tipo/detalhe, com tamanho limitado. */
+function sanitizeEvent(ev, clock) {
+  if (!ev || typeof ev !== "object" || Array.isArray(ev)) return null;
+  if (typeof ev.tipo !== "string" || ev.tipo.length === 0 || ev.tipo.length > 64) return null;
+  if (ev.detalhe !== undefined && (typeof ev.detalhe !== "string" || ev.detalhe.length > 500)) return null;
+  const ts = typeof ev.ts === "number" ? String(ev.ts) : typeof ev.ts === "string" && ev.ts.length <= 64 ? ev.ts : null;
+  return { tipo: ev.tipo, detalhe: ev.detalhe ?? "", ts: ts ?? clock().toISOString() };
+}
+
+export function createServer({ mqttClient = null, clock = () => new Date(), dataDir = DATA_DIR } = {}) {
+  const EVENTS_FILE = join(dataDir, "events.json");
+  const app = Fastify({ logger: false, bodyLimit: 64 * 1024, connectionTimeout: 30_000, requestTimeout: 30_000 });
   let lastTelemetry = null;
   let history = [];
   let events = [];
@@ -40,8 +117,29 @@ export function createServer({ mqttClient = null, clock = () => new Date() } = {
     }
   }
 
+  // Security headers em todas as respostas.
+  app.addHook("onSend", async (_request, reply, payload) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) reply.header(name, value);
+    return payload;
+  });
+
+  // Rate limit da API (por IP): leituras 120/min; comando 10/min (segurança física).
+  const allowRead = createRateLimiter(120, 60_000);
+  const allowCommand = createRateLimiter(10, 60_000);
+  app.addHook("onRequest", async (req, reply) => {
+    if (!req.raw.url.startsWith("/api/")) return;
+    const isCommand = req.method === "POST" && req.raw.url === "/api/command";
+    const retryAfter = isCommand ? allowCommand(req.ip) : allowRead(req.ip);
+    if (retryAfter > 0) {
+      return reply
+        .header("Retry-After", String(retryAfter))
+        .code(429)
+        .send({ error: "Muitas requisições. Tente novamente em breve." });
+    }
+  });
+
   function persistEvents() {
-    mkdirSync(DATA_DIR, { recursive: true });
+    mkdirSync(dataDir, { recursive: true });
     writeFileSync(EVENTS_FILE, JSON.stringify(events.slice(-500), null, 2));
   }
 
@@ -55,8 +153,9 @@ export function createServer({ mqttClient = null, clock = () => new Date() } = {
   function onTelemetry(payload) {
     try {
       const data = JSON.parse(payload.toString());
-      if (typeof data.estado !== "string") return;
-      lastTelemetry = { ...data, receivedAt: clock().toISOString() };
+      const clean = sanitizeTelemetry(data, clock);
+      if (!clean) return; // telemetria fora do formato: descartada, nunca quebra o painel
+      lastTelemetry = clean;
       history.push(lastTelemetry);
       if (history.length > 300) history = history.slice(-300);
     } catch {
@@ -67,8 +166,9 @@ export function createServer({ mqttClient = null, clock = () => new Date() } = {
   function onEvent(payload) {
     try {
       const ev = JSON.parse(payload.toString());
-      if (typeof ev.tipo !== "string") return;
-      events.push({ ...ev, ts: ev.ts ?? clock().toISOString() });
+      const clean = sanitizeEvent(ev, clock);
+      if (!clean) return;
+      events.push(clean);
       if (events.length > 500) events = events.slice(-500);
       persistEvents();
     } catch {
@@ -102,7 +202,11 @@ export function createServer({ mqttClient = null, clock = () => new Date() } = {
   app.get("/api/events", async () => ({ events: events.slice(-100).reverse() }));
 
   app.post("/api/command", async (req, reply) => {
-    const { acao } = req.body ?? {};
+    const body = req.body ?? {};
+    if (typeof body !== "object" || Array.isArray(body)) {
+      return reply.code(400).send({ error: "corpo inválido" });
+    }
+    const { acao } = body;
     if (typeof acao !== "string" || !VALID_ACTIONS.has(acao)) {
       return reply.code(400).send({ error: "ação inválida", validas: [...VALID_ACTIONS] });
     }
@@ -140,7 +244,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (BROKER) {
     const mqtt = await import("mqtt").catch(() => null);
     if (mqtt) {
-      mqttClient = mqtt.default.connect(BROKER);
+      // Autenticação MQTT opcional (ver docs/THREAT-MODEL.md): quando o broker
+      // exige usuário/senha, defina MQTT_USER/MQTT_PASSWORD no ambiente.
+      const mqttOptions = MQTT_USER ? { username: MQTT_USER, password: MQTT_PASSWORD } : {};
+      mqttClient = mqtt.default.connect(BROKER, mqttOptions);
       mqttClient.on("connect", () => console.log(`gas-seguro: painel conectado ao broker ${BROKER}`));
       mqttClient.on("error", (err) => console.error("MQTT:", err.message));
       // Re-cria o servidor com o cliente (assinatura ativa).

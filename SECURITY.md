@@ -7,6 +7,13 @@ Encontrou uma falha de segurança? Escreva para **victorduarterabelo@gmail.com**
 - Resposta inicial em até 7 dias.
 - Divulgação coordenada: a correção sai antes de qualquer publicação.
 
+## Rotação de segredos
+
+Se um segredo vazar, rotacione-o imediatamente (procedimento por segredo em
+`docs/THREAT-MODEL.md`, seção "Rotação de segredos"). Nenhum segredo está
+hardcoded — Wi-Fi e MQTT vivem no `secrets.h` (nunca commitado) e o resto em
+variáveis de ambiente.
+
 ## Escopo
 
 Este projeto lida com segurança física (corte de gás) em protótipo. Levamos a sério:

@@ -1,0 +1,19 @@
+# gas-seguro — Mosquitto COM autenticação (EXEMPLO — não é o padrão).
+#
+# Como ativar (ver docs/THREAT-MODEL.md, seção "Autenticação MQTT"):
+#   1. Gere o arquivo de senhas (fora do repo; NUNCA commite — ele está no
+#      .gitignore):
+#        mosquitto_passwd -c mosquitto/passwd gas-seguro
+#   2. Copie este arquivo para mosquitto/mosquitto.conf (ou aponte o volume
+#      do compose para ele) e monte o `passwd` como volume read-only.
+#   3. Defina MQTT_USER/MQTT_PASSWORD no .env (painel + simulador) e no
+#      firmware/src/secrets.h (MQTT_USER/MQTT_PASSWORD).
+#   4. Reinicie o compose e confirme no log que painel e simulador conectaram.
+#
+# Por padrão o compose usa mosquitto.conf (anônimo, só em 127.0.0.1) — a
+# autenticação é um endurecimento opt-in para quem expõe o broker na LAN.
+listener 1883 127.0.0.1
+allow_anonymous false
+password_file /mosquitto/config/passwd
+persistence false
+log_dest stdout
