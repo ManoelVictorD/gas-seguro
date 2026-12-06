@@ -166,4 +166,6 @@ conferindo o histórico. Não há banco de dados a perder.
 
 A imagem do painel é construída e varrida por Trivy no CI (job
 `docker-panel`, a partir deste pente fino) — antes, só as dependências em
-`package-lock.json` eram varridas (Trivy fs).
+`package-lock.json` eram varridas (Trivy fs). O Dockerfile final faz
+`apk upgrade` para não embarcar CVEs do SO com fix disponível (o Trivy da
+imagem falhou sem ele na primeira versão do job).
