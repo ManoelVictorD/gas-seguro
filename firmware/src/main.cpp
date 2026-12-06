@@ -21,8 +21,20 @@
 #include <WiFiClient.h>
 
 #include "sensors.h"
-#include "secrets.h"
 #include "state.h"
+
+// Wi-Fi via secrets.h (gerado a partir de .env, nunca commitado).
+// Sem secrets.h (ex.: build no CI), usa placeholders — o firmware compila,
+// mas só conecta quando o arquivo real existe. A decisão de corte é local
+// e NÃO depende da rede.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#define WIFI_SSID ""
+#define WIFI_PASSWORD ""
+#define MQTT_BROKER "192.168.0.100"
+#define MQTT_PORT 1883
+#endif
 
 using namespace gasseguro;
 
