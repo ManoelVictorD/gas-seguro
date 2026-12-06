@@ -1,0 +1,28 @@
+# gas-seguro — .gitignore
+# Segredos (nunca commitar)
+.env
+firmware/src/secrets.h
+panel/data/
+panel/auth/
+simulator/auth/
+
+# Node
+node_modules/
+panel/dist/
+simulator/dist/
+npm-debug.log*
+
+# PlatformIO
+firmware/.pio/
+firmware/.pioenvs/
+firmware/.piolibdeps/
+
+# Python / sistema
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Logs e cobertura
+*.log
+coverage/

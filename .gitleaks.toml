@@ -1,0 +1,5 @@
+# gas-seguro — configuração do Gitleaks.
+# secrets.h.example contém apenas placeholders (SUA_SENHA_WIFI etc.),
+# então nenhuma allowlist de segredo real é necessária.
+[extend]
+useDefault = true

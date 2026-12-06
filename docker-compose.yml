@@ -1,0 +1,26 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.21
+    container_name: gas-seguro-mosquitto
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  panel:
+    build:
+      context: ./panel
+      dockerfile: Dockerfile
+    container_name: gas-seguro-panel
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      MQTT_BROKER: mqtt://mosquitto:1883
+      PORT: "3000"
+      HOST: 0.0.0.0
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    profiles:
+      - with-panel
