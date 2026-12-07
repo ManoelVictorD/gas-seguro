@@ -88,7 +88,14 @@ export function step(ctx: MachineContext, r: Reading): Transition | null {
   let reason = "";
 
   // Fail-safe: sensor fora da faixa → falha imediata, de qualquer estado.
-  if (!r.sensorOk) {
+  // Vale também para leitura fora do contrato (razão não-finita/negativa
+  // ou peso fora de 0..100): um NaN aqui envenenava `lastRatio` e a
+  // detecção de subida rápida nunca mais funcionava. Achado do teste
+  // adversário (A21, 2026-12-07). Nunca fingir "normal".
+  const readingValid =
+    Number.isFinite(r.gasRatio) && r.gasRatio >= 0 &&
+    Number.isFinite(r.weightPct) && r.weightPct >= 0 && r.weightPct <= 100;
+  if (!r.sensorOk || !readingValid) {
     next = "falha";
     reason = "leitura do sensor fora da faixa física";
   } else if (ctx.state === "falha") {
@@ -102,11 +109,16 @@ export function step(ctx: MachineContext, r: Reading): Transition | null {
     next = "emergencia";
   } else {
     // Subida rápida: emergência imediata, sem esperar os 30 s.
-    // Exige uma leitura anterior para comparar (a 1ª leitura não dispara).
-    const dtS = Math.max((r.nowMs - ctx.lastRatioMs) / 1000, 0.001);
-    const risePerSecond = (r.gasRatio - ctx.lastRatio) / dtS;
+    // Exige uma leitura anterior para comparar (a 1ª leitura não dispara)
+    // E um intervalo válido (dtMs > 0): se o relógio voltar para trás, o
+    // dt não pode virar 0,001 s e inventar uma subida de milhares por
+    // segundo — emergência falsa. Achado do teste adversário (A21).
+    const dtMs = r.nowMs - ctx.lastRatioMs;
+    const dtS = dtMs / 1000;
+    const risePerSecond = dtMs > 0 ? (r.gasRatio - ctx.lastRatio) / dtS : 0;
     const rapidRise =
       ctx.hasPrevRatio &&
+      dtMs > 0 &&
       risePerSecond >= THRESHOLDS.RAPID_RISE_PER_SECOND &&
       r.gasRatio >= THRESHOLDS.ALERTA_RATIO;
 
@@ -174,6 +186,10 @@ export function step(ctx: MachineContext, r: Reading): Transition | null {
 export function rearm(ctx: MachineContext, r: Reading): boolean {
   if (ctx.state !== "emergencia" && ctx.state !== "alerta") return false;
   if (!r.sensorOk) return false;
+  // Razão inválida (NaN etc.) nunca autoriza o rearme: NaN >= 2,5 é falso
+  // e o rearme passaria com uma leitura sem sentido. Achado do teste
+  // adversário (A21, 2026-12-07).
+  if (!Number.isFinite(r.gasRatio) || r.gasRatio < 0) return false;
   if (r.gasRatio >= THRESHOLDS.ALERTA_RATIO) return false;
   ctx.state = r.gasRatio >= THRESHOLDS.ATENCAO_RATIO ? "atencao" : "normal";
   ctx.sinceMs = r.nowMs;

@@ -1,4 +1,6 @@
 // gas-seguro — implementação da máquina de estados (port da versão TS).
+#include <cmath>
+
 #include "state.h"
 
 namespace gasseguro {
@@ -7,8 +9,11 @@ bool MachineStep(Machine& m, const Reading& r, Transition* out) {
   const State prev = m.state;
   State next = m.state;
 
-  if (!r.sensorOk) {
-    // Fail-safe: sensor fora da faixa -> falha imediata.
+  if (!r.sensorOk || !std::isfinite(r.gasRatio) || r.gasRatio < 0 ||
+      !std::isfinite(r.weightPct) || r.weightPct < 0 || r.weightPct > 100) {
+    // Fail-safe: sensor fora da faixa -> falha imediata. Vale também para
+    // leitura fora do contrato (NaN etc.): um NaN envenenava `lastRatio`.
+    // Achado do teste adversário (A21, 2026-12-07).
     next = State::kFalha;
   } else if (m.state == State::kFalha) {
     // Sensor voltou: reavalia do zero (não assume que está tudo bem).
@@ -19,11 +24,14 @@ bool MachineStep(Machine& m, const Reading& r, Transition* out) {
     // Travada: só sai por MachineRearm().
     next = State::kEmergencia;
   } else {
-    // Subida rápida: emergência imediata (exige leitura anterior).
+    // Subida rápida: emergência imediata (exige leitura anterior e um
+    // intervalo válido: se o relógio voltar para trás, o dt não pode
+    // virar 0,001 s e inventar uma subida de milhares por segundo).
+    // Achado do teste adversário (A21, 2026-12-07).
     const uint32_t dtMs = r.nowMs >= m.lastRatioMs ? r.nowMs - m.lastRatioMs : 0;
-    const float dtS = dtMs / 1000.0f > 0.001f ? dtMs / 1000.0f : 0.001f;
-    const float risePerSecond = (r.gasRatio - m.lastRatio) / dtS;
-    const bool rapidRise = m.hasPrevRatio &&
+    const float dtS = dtMs / 1000.0f;
+    const float risePerSecond = dtMs > 0 ? (r.gasRatio - m.lastRatio) / dtS : 0.0f;
+    const bool rapidRise = m.hasPrevRatio && dtMs > 0 &&
                            risePerSecond >= Thresholds::kRapidRisePerSecond &&
                            r.gasRatio >= Thresholds::kAlertaRatio;
 
@@ -79,6 +87,9 @@ bool MachineStep(Machine& m, const Reading& r, Transition* out) {
 bool MachineRearm(Machine& m, const Reading& r) {
   if (m.state != State::kEmergencia && m.state != State::kAlerta) return false;
   if (!r.sensorOk) return false;
+  // Razão inválida (NaN etc.) nunca autoriza o rearme. Achado do teste
+  // adversário (A21, 2026-12-07).
+  if (!std::isfinite(r.gasRatio) || r.gasRatio < 0) return false;
   if (r.gasRatio >= Thresholds::kAlertaRatio) return false;
   m.state = r.gasRatio >= Thresholds::kAtencaoRatio ? State::kAtencao : State::kNormal;
   m.sinceMs = r.nowMs;

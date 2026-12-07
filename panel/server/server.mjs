@@ -223,16 +223,21 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
   if (existsSync(join(dist, "index.html"))) {
     const fastifyStatic = require("@fastify/static");
     app.register(fastifyStatic, { root: dist, prefix: "/" });
-    app.setNotFoundHandler((req, reply) => {
-      if (req.raw.url.startsWith("/api/")) return reply.code(404).send({ error: "rota não encontrada" });
-      return reply.sendFile("index.html");
-    });
   } else {
     app.get("/", async () => ({
       aviso: "painel React ainda não compilado — rode `npm run build` em panel/",
       api: ["/api/health", "/api/state", "/api/events", "/api/history"],
     }));
   }
+
+  // 404 consistente em JSON para /api (com ou sem o build do front-end).
+  // Antes, sem o build, uma rota /api desconhecida caía no 404 padrão do
+  // Fastify ("Not Found"). Achado do teste adversário (A21, 2026-12-07).
+  app.setNotFoundHandler((req, reply) => {
+    if (req.raw.url.startsWith("/api/")) return reply.code(404).send({ error: "rota não encontrada" });
+    if (existsSync(join(dist, "index.html"))) return reply.sendFile("index.html");
+    return reply.code(404).send({ error: "rota não encontrada" });
+  });
 
   return { app, onTelemetry, onEvent, addEvent, getState: () => ({ lastTelemetry, events, history }) };
 }

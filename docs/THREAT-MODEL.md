@@ -172,3 +172,39 @@ empacotado na imagem base traz pacotes com CVEs conhecidas (tar,
 cross-spawn, minimatch...) e não é usado em runtime. Sem a remoção, o
 Trivy da imagem falha (49 achados CRITICAL/HIGH no `node:20-alpine` puro,
 reproduzido localmente com o Trivy 0.77.0).
+
+## Correção — baseline v2.3 (2026-12-07)
+
+- **A32 (Node 20 → 22):** CI (`node-version: "22"` nos jobs
+  `ts-tests` e `panel-build`) e `engines` (`>=22.12` em
+  `simulator/package.json`, `panel/package.json` e nos dois lockfiles);
+  `panel/Dockerfile` com `node:22-alpine` fixado por digest nos dois
+  estágios (`sha256:6a0bf90f…`, verificado no Docker Hub em 07/12/2026).
+  O `alpine` foi mantido no painel (o runtime usa `apk`, não `apt-get`).
+- **A34 (`actions.lock`):** lockfile gerado + job `lockfile` no CI
+  (`gh actions-lock --verify`); `zizmor` 1.33.1 no CI (job `zizmor`,
+  action `zizmorcore/zizmor-action` v0.9.2 fixada por SHA) e local — 0
+  achados após as correções (`persist-credentials: false` em todos os
+  checkouts; cooldown de 7 dias no Dependabot).
+- **A21 (teste adversário):** suítes em
+  `simulator/src/adversarial.test.ts` (19 vetores) e
+  `panel/server/adversarial.test.mjs` (17 vetores) +
+  `docs/TESTE-ADVERSARIO.md`, executadas localmente. Achados corrigidos
+  na mesma passada: leitura inválida sem ir para `falha` (NaN/peso
+  fora da faixa), emergência falsa com o relógio voltando para trás e
+  404 inconsistente sem o build do front-end — ver o documento. As duas
+  correções da máquina de estados foram espelhadas no firmware C++
+  (`firmware/src/state.cpp`); os testes nativos do firmware (`pio test
+  -e native`) não rodam nesta máquina — são verificados pelo CI.
+- **A26 (plano de incidente):** `docs/INCIDENT-RESPONSE.md` criado.
+- **A25 (SBOM):** já presente — o job `trivy` do CI gera SBOM CycloneDX
+  e publica o artefato `sbom-gas-seguro`; verificado, sem job duplicado.
+- **PinnedDeps:** imagens Docker fixadas por digest (`panel/Dockerfile`
+  e o `eclipse-mosquitto:2.0.21` do `docker-compose.yml` —
+  `sha256:78dcae7e…`); todas as Actions fixadas por SHA (A17);
+  `pip install platformio` sem versão no job `firmware` e `pipx install
+  semgrep==1.188.0` sem hash — o Scorecard conta como não fixado
+  (mesma situação do preco-certo: melhoria futura, ver o relatório).
+- **Testes:** simulador 45 → 64 (19 vetores adversários novos); painel
+  11 → 31 (17 vetores adversários novos; o `npm test` do painel agora
+  roda os dois arquivos de teste).

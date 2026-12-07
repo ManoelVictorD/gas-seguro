@@ -1,11 +1,11 @@
-FROM node:20-alpine AS build
+FROM node:22-alpine@sha256:6a0bf90f61533d4e81c50cde9fef48e29ee57f96ad8c8fe55b1d2dbeb234cb5f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:22-alpine@sha256:6a0bf90f61533d4e81c50cde9fef48e29ee57f96ad8c8fe55b1d2dbeb234cb5f
 WORKDIR /app
 ENV NODE_ENV=production
 # Atualiza os pacotes do SO: a base node:20-alpine pode trazer CVEs com fix
