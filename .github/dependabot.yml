@@ -27,9 +27,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-  - package-ecosystem: pip
-    directory: /firmware
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
+  # Sem entrada pip para /firmware: o firmware é um projeto PlatformIO
+  # (platformio.ini, sem manifesto pip) e o Dependabot pip falhava sempre
+  # ("No files found in /firmware", runs 47824762144 e anteriores). A única
+  # ferramenta Python do firmware, o PlatformIO, é pinada no CI
+  # (pipx install platformio==6.2.0) — não há dependência pip para o
+  # Dependabot gerenciar nesse diretório.

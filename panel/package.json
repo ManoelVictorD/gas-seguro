@@ -15,7 +15,7 @@
     "vite": "^6.0.3"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24.22.3"
   },
   "name": "gas-seguro-panel",
   "private": true,
