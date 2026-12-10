@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.3"
+          node-version: "24.24.0"
           cache: npm
           cache-dependency-path: simulator/package-lock.json
       - run: npm ci
@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.3"
+          node-version: "24.24.0"
           cache: npm
           cache-dependency-path: panel/package-lock.json
       - run: npm ci
