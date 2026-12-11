@@ -77,7 +77,7 @@ cd ../firmware && pio run -e esp32dev # compila o firmware (sem hardware)
 - Sem segredo no código: Wi-Fi via `secrets.h` gerado de `.env` (`.gitignore`).
 - WhatsApp opcional, número dedicado, só alerta/emergência — ver [`docs/architecture.md`](docs/architecture.md).
 - Reporte de vulnerabilidades: ver [`SECURITY.md`](SECURITY.md).
-- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/tags/articles/jc984wcl5mp04wt9hal2o4f9b/index.html — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
+- **Canary token (A49):** tripwire de detecção — https://canarytokens.com/tags/articles/jc984wcl5mp04wt9hal2o4f9b/index.html — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 
 ## Stack
 
@@ -100,3 +100,4 @@ Detalhes em [`docs/architecture.md`](docs/architecture.md).
 ## Licença
 
 MIT — ver [LICENSE](LICENSE).
+
