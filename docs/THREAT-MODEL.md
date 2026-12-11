@@ -1,3 +1,4 @@
+HTTP 200 — file docs/THREAT-MODEL.md (12852 bytes, sha 7c982b89f694a97eb7040181db4b5012e55ab0f8):
 # gas-seguro — Modelo de Ameaça
 
 ## Ativos
@@ -17,6 +18,10 @@
 | Sessão do WhatsApp roubada | Mensagens em nome do número dedicado | Sessão em volume local (`panel/auth/`, no `.gitignore`); número dedicado (nunca o pessoal) |
 | Comando `rearmar` acidental no painel | Sistema volta a "normal" com gás ainda presente | Rearme recusado se `gas_ratio ≥ 2,5`; rearme físico exige botão no hardware |
 | Dependência comprometida (supply chain) | Código malicioso no build | Lockfiles versionados; Dependabot; Trivy no CI; Baileys 6.7.24 como import dinâmico opcional (não está no lockfile — Dependabot não o cobre; a versão está fixada no código em `panel/server/whatsapp.mjs`) |
+
+### Sondagem silenciosa do repositório — canary token (A49)
+
+- **A49 (canary tokens):** PLANTADA 11/12 — URL: https://canarytokens.com/tags/articles/jc984wcl5mp04wt9hal2o4f9b/index.html, alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial). Se a URL for acessada, um alerta vai para o e-mail de monitoramento.
 
 ## O que NÃO é ameaça deste projeto
 - O projeto não guarda dado pessoal (sem nome, sem endereço, sem telefone no código — só o número do WhatsApp por variável de ambiente, quando habilitado).
@@ -208,3 +213,4 @@ reproduzido localmente com o Trivy 0.77.0).
 - **Testes:** simulador 45 → 64 (19 vetores adversários novos); painel
   11 → 31 (17 vetores adversários novos; o `npm test` do painel agora
   roda os dois arquivos de teste).
+
