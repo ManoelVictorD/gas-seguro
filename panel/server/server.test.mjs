@@ -145,3 +145,63 @@ describe("limite de payload", () => {
     assert.equal(res.statusCode, 413);
   });
 });
+
+describe("guarda de Origin no comando (CSRF, A21)", () => {
+  it("Origin de site malicioso é 403 e não executa o comando", async () => {
+    const res = await server.app.inject({
+      method: "POST",
+      url: "/api/command",
+      headers: { origin: "https://site-malicioso.example" },
+      payload: { acao: "rearmar" },
+    });
+    assert.equal(res.statusCode, 403);
+    assert.equal(server.getState().events.length, 0);
+  });
+
+  it("Origin local passa; sem Origin (curl) também passa", async () => {
+    const local = await server.app.inject({
+      method: "POST",
+      url: "/api/command",
+      headers: { origin: "http://127.0.0.1:3000" },
+      payload: { acao: "silenciar" },
+    });
+    assert.equal(local.statusCode, 200);
+    const semOrigin = await server.app.inject({
+      method: "POST",
+      url: "/api/command",
+      payload: { acao: "silenciar" },
+    });
+    assert.equal(semOrigin.statusCode, 200);
+  });
+});
+
+describe("events.json corrompido no carregamento", () => {
+  it("JSON válido que não é array não derruba o painel (vira [])", async () => {
+    const { writeFileSync } = await import("node:fs");
+    await server.app.close();
+    writeFileSync(join(dataDir, "events.json"), JSON.stringify({ nao: "um array" }));
+    server = createServer({ mqttClient: fakeMqtt, dataDir });
+    const res = await server.app.inject({ method: "GET", url: "/api/state" });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(JSON.parse(res.body).events, []);
+    // E o painel volta a funcionar: um comando persiste sem lançar.
+    const cmd = await server.app.inject({
+      method: "POST",
+      url: "/api/command",
+      payload: { acao: "silenciar" },
+    });
+    assert.equal(cmd.statusCode, 200);
+  });
+
+  it("entradas malformadas no array são descartadas no carregamento", async () => {
+    const { writeFileSync } = await import("node:fs");
+    await server.app.close();
+    writeFileSync(
+      join(dataDir, "events.json"),
+      JSON.stringify([{ tipo: "valvula", detalhe: "ok", ts: "1" }, "lixo", 42, { sem: "tipo" }, null]),
+    );
+    server = createServer({ mqttClient: fakeMqtt, dataDir });
+    assert.equal(server.getState().events.length, 1);
+    assert.equal(server.getState().events[0].tipo, "valvula");
+  });
+});

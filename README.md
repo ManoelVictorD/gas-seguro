@@ -1,4 +1,3 @@
-HTTP 200 — file README.md (5528 bytes, sha d789682d4837a0f79f025afc0b12ef127f930764):
 # gas-seguro
 
 > **⚠ AVISO IMPORTANTE — LEIA PRIMEIRO:** este projeto é um **auxílio de segurança em protótipo — NÃO é um detector de gás certificado**. Ele **NÃO substitui um detector certificado nem a inspeção do botijão/regulador**. Em caso de cheiro de gás, **ventile o ambiente e chame os bombeiros: 193**. O projeto **nunca promete evitar explosão**.
@@ -78,7 +77,7 @@ cd ../firmware && pio run -e esp32dev # compila o firmware (sem hardware)
 - Sem segredo no código: Wi-Fi via `secrets.h` gerado de `.env` (`.gitignore`).
 - WhatsApp opcional, número dedicado, só alerta/emergência — ver [`docs/architecture.md`](docs/architecture.md).
 - Reporte de vulnerabilidades: ver [`SECURITY.md`](SECURITY.md).
-- **Canary token (A49):** tripwire de detecção — https://canarytokens.com/tags/articles/jc984wcl5mp04wt9hal2o4f9b/index.html — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
+- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/tags/articles/jc984wcl5mp04wt9hal2o4f9b/index.html — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 
 ## Stack
 
@@ -101,4 +100,3 @@ Detalhes em [`docs/architecture.md`](docs/architecture.md).
 ## Licença
 
 MIT — ver [LICENSE](LICENSE).
-

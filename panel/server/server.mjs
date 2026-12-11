@@ -11,7 +11,9 @@
  * - Segurança: security headers em todas as respostas; rate limit na API
  *   (10 req/min por IP no POST /api/command — comando que mexe na válvula —
  *   e 120 req/min nas leituras); validação com allowlist em tudo que entra
- *   (telemetria MQTT, eventos MQTT, corpo do comando); sem CORS (same-origin).
+ *   (telemetria MQTT, eventos MQTT, corpo do comando); sem CORS (same-origin);
+ *   guarda de Origin no POST /api/command (CSRF — um site malicioso não
+ *   aciona a válvula pelo navegador do operador).
  *   O broker Mosquitto é só local (127.0.0.1); autenticação MQTT é opcional
  *   por env (MQTT_USER/MQTT_PASSWORD) — ver docs/THREAT-MODEL.md.
  */
@@ -54,6 +56,13 @@ const SECURITY_HEADERS = {
 function createRateLimiter(max, windowMs) {
   const hits = new Map();
   return (key, now = Date.now()) => {
+    // Poda (passada 4): o mapa não cresce com cada IP distinto — janelas
+    // expiradas são descartadas quando o mapa passa de 1000 chaves.
+    if (hits.size > 1000) {
+      for (const [k, entry] of hits) {
+        if (now - entry.windowStart >= windowMs) hits.delete(k);
+      }
+    }
     const entry = hits.get(key);
     if (!entry || now - entry.windowStart >= windowMs) {
       hits.set(key, { count: 1, windowStart: now });
@@ -63,6 +72,24 @@ function createRateLimiter(max, windowMs) {
     if (entry.count <= max) return 0;
     return Math.max(1, Math.ceil((entry.windowStart + windowMs - now) / 1000));
   };
+}
+
+/**
+ * Guarda de CSRF para o comando (A21, passada 4): o POST /api/command
+ * aciona a válvula física. Sem Origin (curl, cliente não-navegador) é
+ * legítimo; com Origin de outro site é CSRF e cai em 403 antes do rate
+ * limit e da execução. O Fastify rejeitaria um form cross-origin pelo
+ * content-type hoje, mas por comportamento do parser — não por decisão;
+ * a guarda explícita é a defesa de verdade.
+ */
+function originIsLocal(origin) {
+  if (origin === undefined) return true;
+  try {
+    const hostname = new URL(origin).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    return hostname === "localhost" || hostname === "::1" || /^127\.\d+\.\d+\.\d+$/.test(hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** Número finito dentro da faixa, ou null quando inválido. */
@@ -111,7 +138,14 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
   let events = [];
   if (existsSync(EVENTS_FILE)) {
     try {
-      events = JSON.parse(readFileSync(EVENTS_FILE, "utf-8"));
+      const parsed = JSON.parse(readFileSync(EVENTS_FILE, "utf-8"));
+      // O arquivo tem que ser um array de eventos (passada 4): um JSON
+      // válido que não é array (ex.: {}) faria events.push/events.slice
+      // lançar e o painel responder 500 em tudo. Entradas malformadas
+      // (sem `tipo` string) são descartadas no carregamento.
+      events = Array.isArray(parsed)
+        ? parsed.filter((e) => e && typeof e === "object" && !Array.isArray(e) && typeof e.tipo === "string")
+        : [];
     } catch {
       events = [];
     }
@@ -129,6 +163,9 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
   app.addHook("onRequest", async (req, reply) => {
     if (!req.raw.url.startsWith("/api/")) return;
     const isCommand = req.method === "POST" && req.raw.url === "/api/command";
+    if (isCommand && !originIsLocal(req.headers.origin)) {
+      return reply.code(403).send({ error: "origem não permitida" });
+    }
     const retryAfter = isCommand ? allowCommand(req.ip) : allowRead(req.ip);
     if (retryAfter > 0) {
       return reply
