@@ -7,7 +7,7 @@ workflows:
         - 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262'
         - 'actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
-        - 'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065'
+        - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
         - 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
         - 'aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25'
         - 'github/codeql-action@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6'
@@ -28,15 +28,10 @@ workflows:
         - 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'
         - 'trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71'
     '.github/workflows/socket.yml':
-        - 'SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f'
         - 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+        - 'socketdev/action@ba6de6cc0565af1f42295590380973573297e31f'
 dependencies:
-    'SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f':
-        ref: 'v1.3.2'
-        commit: 'sha1-ba6de6cc0565af1f42295590380973573297e31f'
-        owner_id: 69326764
-        repo_id: 1062160583
     'actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae':
         ref: 'v5.0.5'
         commit: 'sha1-27d5ce7f107fe9357f9df03efb73ab90386fccae'
@@ -77,9 +72,9 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065':
-        ref: 'v5.6.0'
-        commit: 'sha1-a26af69be951a213d495a4c3e4e4022e16d87065'
+    'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0':
+        ref: 'v7.1.0'
+        commit: 'sha1-6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
         owner_id: 44036562
         repo_id: 192625525
     'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02':
@@ -135,6 +130,11 @@ dependencies:
         repo_id: 204199630
         uses:
             - 'actions/cache@v4'
+    'socketdev/action@ba6de6cc0565af1f42295590380973573297e31f':
+        ref: 'v1.3.2'
+        commit: 'sha1-ba6de6cc0565af1f42295590380973573297e31f'
+        owner_id: 69326764
+        repo_id: 1062160583
     'trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71':
         ref: 'v3.100.1'
         commit: 'sha1-4ef51f69ca6347aaa76a5e64a87eac9c0c909f71'
