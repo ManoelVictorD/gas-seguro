@@ -18,7 +18,7 @@
  *   por env (MQTT_USER/MQTT_PASSWORD) — ver docs/THREAT-MODEL.md.
  */
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
@@ -33,6 +33,16 @@ const BROKER = process.env.MQTT_BROKER ?? "";
 const MQTT_USER = process.env.MQTT_USER ?? "";
 const MQTT_PASSWORD = process.env.MQTT_PASSWORD ?? "";
 const PORT = Number(process.env.PORT ?? 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error(`PORT inválida: ${process.env.PORT}`);
+}
+function maskBroker(url) {
+  try {
+    const u = new URL(url);
+    if (u.username || u.password) { u.username = "***"; u.password = "***"; }
+    return u.toString();
+  } catch { return url ? "(broker configurado)" : url; }
+}
 const HOST = process.env.HOST ?? "127.0.0.1";
 
 const VALID_ACTIONS = new Set(["teste_buzzer", "simular_vazamento", "rearmar", "silenciar"]);
@@ -161,8 +171,17 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
   const allowRead = createRateLimiter(120, 60_000);
   const allowCommand = createRateLimiter(10, 60_000);
   app.addHook("onRequest", async (req, reply) => {
-    if (!req.raw.url.startsWith("/api/")) return;
-    const isCommand = req.method === "POST" && req.raw.url === "/api/command";
+    // Decisão por pathname, nunca pela URL crua (auditoria 12/12):
+    // /api/command?x=1 furava a guarda de Origin e o rate limit.
+    const pathname = new URL(req.raw.url, "http://127.0.0.1").pathname;
+    if (!pathname.startsWith("/api/")) return;
+    const isCommand = req.method === "POST" && pathname === "/api/command";
+    if (isCommand) {
+      const host = String(req.headers.host ?? "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "").toLowerCase();
+      if (!(host === "localhost" || host === "::1" || /^127\.\d+\.\d+\.\d+$/.test(host))) {
+        return reply.code(403).send({ error: "host não permitido" });
+      }
+    }
     if (isCommand && !originIsLocal(req.headers.origin)) {
       return reply.code(403).send({ error: "origem não permitida" });
     }
@@ -177,17 +196,21 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
 
   function persistEvents() {
     mkdirSync(dataDir, { recursive: true });
-    writeFileSync(EVENTS_FILE, JSON.stringify(events.slice(-500), null, 2));
+    const tmp = `${EVENTS_FILE}.tmp`;
+    writeFileSync(tmp, JSON.stringify(events.slice(-500), null, 2));
+    renameSync(tmp, EVENTS_FILE);
   }
 
   function addEvent(tipo, detalhe) {
     const ev = { tipo, detalhe, ts: clock().toISOString() };
     events.push(ev);
+    if (events.length > 500) events = events.slice(-500);
     persistEvents();
     return ev;
   }
 
   function onTelemetry(payload) {
+    if (payload.length > 64 * 1024) return;
     try {
       const data = JSON.parse(payload.toString());
       const clean = sanitizeTelemetry(data, clock);
@@ -201,6 +224,7 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
   }
 
   function onEvent(payload) {
+    if (payload.length > 64 * 1024) return;
     try {
       const ev = JSON.parse(payload.toString());
       const clean = sanitizeEvent(ev, clock);
@@ -225,7 +249,7 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
 
   app.get("/api/health", async () => ({
     ok: true,
-    broker: BROKER || "não configurado (modo demonstração)",
+    broker: BROKER ? maskBroker(BROKER) : "não configurado (modo demonstração)",
     state: lastTelemetry?.estado ?? "sem dados",
   }));
 
@@ -281,7 +305,6 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
 
 // Execução direta: `node server/server.mjs`
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { app } = createServer();
   let mqttClient = null;
   if (BROKER) {
     const mqtt = await import("mqtt").catch(() => null);
@@ -290,16 +313,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // exige usuário/senha, defina MQTT_USER/MQTT_PASSWORD no ambiente.
       const mqttOptions = MQTT_USER ? { username: MQTT_USER, password: MQTT_PASSWORD } : {};
       mqttClient = mqtt.default.connect(BROKER, mqttOptions);
-      mqttClient.on("connect", () => console.log(`gas-seguro: painel conectado ao broker ${BROKER}`));
+      mqttClient.on("connect", () => console.log(`gas-seguro: painel conectado ao broker ${maskBroker(BROKER)}`));
       mqttClient.on("error", (err) => console.error("MQTT:", err.message));
       // Re-cria o servidor com o cliente (assinatura ativa).
       const wired = createServer({ mqttClient });
       await wired.app.listen({ port: PORT, host: HOST });
       console.log(`gas-seguro: painel em http://${HOST}:${PORT}`);
-      process.exit(0);
+    } else {
+      console.warn("gas-seguro: pacote mqtt não instalado no painel — modo demonstração");
+      const { app } = createServer();
+      await app.listen({ port: PORT, host: HOST });
+      console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker — modo demonstração)`);
     }
-    console.warn("gas-seguro: pacote mqtt não instalado no painel — modo demonstração");
+  } else {
+    const { app } = createServer();
+    await app.listen({ port: PORT, host: HOST });
+    console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker — modo demonstração)`);
   }
-  await app.listen({ port: PORT, host: HOST });
-  console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker — modo demonstração)`);
 }

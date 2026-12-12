@@ -181,3 +181,22 @@ describe("calibração — entradas hostis", () => {
     expect(() => calibrateBaseline(unstable)).toThrow(/instáveis/);
   });
 });
+
+// Auditoria quíntupla 12/12/2026 — recuperação de falha reavalia a leitura.
+describe("auditoria 12/12 — recuperação de falha", () => {
+  it("falha → sensor volta com gás crítico → emergência, nunca normal", () => {
+    const m = createMachine(0);
+    step(m, reading({ sensorOk: false, nowMs: 1000 }));
+    expect(m.state).toBe("falha");
+    const t = step(m, reading({ gasRatio: 5, nowMs: 2000 }));
+    expect(t?.to).toBe("emergencia");
+    expect(valveClosed(m)).toBe(true);
+  });
+  it("falha → sensor volta com gás alto → atenção com temporizador", () => {
+    const m = createMachine(0);
+    step(m, reading({ sensorOk: false, nowMs: 1000 }));
+    step(m, reading({ gasRatio: 3, nowMs: 2000 }));
+    expect(m.state).toBe("atencao");
+    expect(m.aboveAlertSinceMs).toBe(2000);
+  });
+});

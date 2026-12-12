@@ -174,3 +174,25 @@ describe("limites da API de leitura", () => {
     assert.equal(res.json().error, "rota não encontrada");
   });
 });
+
+// Auditoria quíntupla 12/12/2026 — query string furava a guarda de Origin.
+describe("auditoria 12/12 — CSRF com query string", () => {
+  it("POST /api/command?x=1 com Origin malicioso → 403", async () => {
+    const res = await server.app.inject({
+      method: "POST",
+      url: "/api/command?x=1",
+      headers: { origin: "https://evil.example", host: "127.0.0.1:3000" },
+      payload: { acao: "rearmar" },
+    });
+    assert.equal(res.statusCode, 403);
+  });
+  it("POST /api/command com Host externo (DNS rebinding) → 403", async () => {
+    const res = await server.app.inject({
+      method: "POST",
+      url: "/api/command",
+      headers: { host: "evil.example" },
+      payload: { acao: "rearmar" },
+    });
+    assert.equal(res.statusCode, 403);
+  });
+});

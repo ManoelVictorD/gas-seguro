@@ -25,18 +25,20 @@ export const DEFAULT_CYLINDER: CylinderConfig = {
 
 /** GLP restante, em kg, a partir do peso total medido. Nunca negativo. */
 export function gasRemainingKg(weightKg: number, cfg: CylinderConfig = DEFAULT_CYLINDER): number {
+  if (!Number.isFinite(weightKg) || !Number.isFinite(cfg.tareKg)) return 0;
   return Math.max(0, weightKg - cfg.tareKg);
 }
 
 /** % de GLP restante (0–100), com clamp. */
 export function remainingPct(weightKg: number, cfg: CylinderConfig = DEFAULT_CYLINDER): number {
+  if (!Number.isFinite(cfg.fullGasKg) || cfg.fullGasKg <= 0) return 0;
   const pct = (gasRemainingKg(weightKg, cfg) / cfg.fullGasKg) * 100;
-  return Math.min(100, Math.max(0, pct));
+  return Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0;
 }
 
 /** Dias estimados até acabar, a partir do peso. null = sem estimativa. */
 export function daysRemaining(weightKg: number, cfg: CylinderConfig = DEFAULT_CYLINDER): number | null {
-  if (cfg.dailyUseKg <= 0) return null;
+  if (!Number.isFinite(cfg.dailyUseKg) || cfg.dailyUseKg <= 0 || !Number.isFinite(weightKg)) return null;
   const days = gasRemainingKg(weightKg, cfg) / cfg.dailyUseKg;
   return Math.max(0, Math.round(days * 10) / 10);
 }

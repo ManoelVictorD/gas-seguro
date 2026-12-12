@@ -94,16 +94,30 @@ export function step(ctx: MachineContext, r: Reading): Transition | null {
   // adversário (A21, 2026-12-07). Nunca fingir "normal".
   const readingValid =
     Number.isFinite(r.gasRatio) && r.gasRatio >= 0 &&
-    Number.isFinite(r.weightPct) && r.weightPct >= 0 && r.weightPct <= 100;
+    Number.isFinite(r.weightPct) && r.weightPct >= 0 && r.weightPct <= 100 &&
+    Number.isFinite(r.nowMs);
   if (!r.sensorOk || !readingValid) {
     next = "falha";
     reason = "leitura do sensor fora da faixa física";
   } else if (ctx.state === "falha") {
-    // Sensor voltou: reavalia do zero (não assume que está tudo bem).
-    next = "normal";
-    reason = "sensor recuperado; reavaliando";
-    ctx.sinceMs = r.nowMs;
+    // Sensor voltou: reavalia a leitura ATUAL no mesmo passo (auditoria
+    // 12/12: voltar para "normal" com gás em emergência abria a válvula
+    // por um ciclo). Nunca assume que está tudo bem.
     ctx.aboveAlertSinceMs = null;
+    if (r.gasRatio >= THRESHOLDS.EMERGENCIA_RATIO) {
+      next = "emergencia";
+      reason = "sensor recuperado com gás crítico";
+    } else if (r.gasRatio >= THRESHOLDS.ALERTA_RATIO) {
+      next = "atencao";
+      ctx.aboveAlertSinceMs = r.nowMs;
+      reason = "sensor recuperado com gás alto";
+    } else if (r.gasRatio >= THRESHOLDS.ATENCAO_RATIO || r.weightPct < THRESHOLDS.PESO_ATENCAO_PCT) {
+      next = "atencao";
+      reason = "sensor recuperado; gás moderado ou botijão acabando";
+    } else {
+      next = "normal";
+      reason = "sensor recuperado; reavaliando";
+    }
   } else if (ctx.state === "emergencia") {
     // Travada: só sai por rearm() manual (ver rearm()).
     next = "emergencia";
@@ -164,9 +178,12 @@ export function step(ctx: MachineContext, r: Reading): Transition | null {
     }
   }
 
-  ctx.lastRatio = r.gasRatio;
-  ctx.lastRatioMs = r.nowMs;
-  ctx.hasPrevRatio = true;
+  // Leitura inválida não envenena lastRatio (auditoria 12/12).
+  if (readingValid && r.sensorOk) {
+    ctx.lastRatio = r.gasRatio;
+    ctx.lastRatioMs = r.nowMs;
+    ctx.hasPrevRatio = true;
+  }
 
   if (next !== prev) {
     ctx.state = next;

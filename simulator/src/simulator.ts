@@ -79,6 +79,8 @@ export class Simulator {
   readonly events: GasEvent[] = [];
   readonly telemetryLog: Telemetry[] = [];
   lastTelemetry: Telemetry | null = null;
+  private lastSensorOk = false;
+  private lastReadingMs = 0;
 
   constructor(private opts: SimulatorOptions = {}) {
     this.machine = createMachine(this.nowMs());
@@ -86,7 +88,7 @@ export class Simulator {
     this.baseline = calibrateBaseline(
       Array.from({ length: 20 }, (_, i) => 300 + (i % 3)),
     ).baselineAdc;
-    this.weightKg = opts.startWeightKg ?? 24;
+    this.weightKg = Number.isFinite(opts.startWeightKg) ? Math.min(60, Math.max(0, opts.startWeightKg as number)) : 24;
     if (opts.scenario === "low-gas") this.weightKg = 15.2; // ~13% restante
     if (opts.scenario === "leak") this.leak = true;
     if (opts.scenario === "sensor-fault") this.sensorFault = true;
@@ -104,6 +106,7 @@ export class Simulator {
   private emitEvent(tipo: string, detalhe: string): void {
     const ev: GasEvent = { tipo, detalhe, ts: new Date(this.nowMs()).toISOString() };
     this.events.push(ev);
+    if (this.events.length > 500) this.events.splice(0, this.events.length - 500);
     this.publish(TOPICS.events, ev);
   }
 
@@ -124,6 +127,8 @@ export class Simulator {
       adc = Math.round(this.baseline * ratio + noise);
     }
     const ok = sensorOk(adc);
+    this.lastSensorOk = ok;
+    this.lastReadingMs = now;
     const ratio = ok ? gasRatio(adc, this.baseline) : 0;
 
     // O vazamento consome gás mais rápido (o botijão esvazia).
@@ -162,6 +167,7 @@ export class Simulator {
     };
     this.lastTelemetry = telemetry;
     this.telemetryLog.push(telemetry);
+    if (this.telemetryLog.length > 1000) this.telemetryLog.splice(0, this.telemetryLog.length - 1000);
     this.publish(TOPICS.telemetry, telemetry, true);
     return telemetry;
   }
@@ -179,10 +185,12 @@ export class Simulator {
         this.emitEvent("comando", "vazamento simulado pelo painel");
         return "vazamento simulado: gás subindo";
       case "rearmar": {
-        const ok = rearm(this.machine, {
+        // Rearme julga a última leitura real e fresca (auditoria 12/12).
+        const fresh = this.lastTelemetry !== null && now - this.lastReadingMs <= 10_000;
+        const ok = fresh && rearm(this.machine, {
           gasRatio: this.lastTelemetry?.gas_ratio ?? 1,
           weightPct: this.lastTelemetry?.pct_restante ?? 80,
-          sensorOk: true,
+          sensorOk: this.lastSensorOk,
           nowMs: now,
         });
         if (ok) {

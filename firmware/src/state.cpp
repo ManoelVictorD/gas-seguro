@@ -16,10 +16,20 @@ bool MachineStep(Machine& m, const Reading& r, Transition* out) {
     // Achado do teste adversário (A21, 2026-12-07).
     next = State::kFalha;
   } else if (m.state == State::kFalha) {
-    // Sensor voltou: reavalia do zero (não assume que está tudo bem).
-    next = State::kNormal;
-    m.sinceMs = r.nowMs;
+    // Sensor voltou: reavalia a leitura ATUAL no mesmo passo (auditoria
+    // 12/12: "normal" com gás crítico abria a válvula por um ciclo).
     m.aboveAlertSinceMs = 0;
+    if (r.gasRatio >= Thresholds::kEmergenciaRatio) {
+      next = State::kEmergencia;
+    } else if (r.gasRatio >= Thresholds::kAlertaRatio) {
+      next = State::kAtencao;
+      m.aboveAlertSinceMs = r.nowMs;
+    } else if (r.gasRatio >= Thresholds::kAtencaoRatio ||
+               r.weightPct < Thresholds::kPesoAtencaoPct) {
+      next = State::kAtencao;
+    } else {
+      next = State::kNormal;
+    }
   } else if (m.state == State::kEmergencia) {
     // Travada: só sai por MachineRearm().
     next = State::kEmergencia;
@@ -66,9 +76,11 @@ bool MachineStep(Machine& m, const Reading& r, Transition* out) {
     }
   }
 
-  m.lastRatio = r.gasRatio;
-  m.lastRatioMs = r.nowMs;
-  m.hasPrevRatio = true;
+  if (r.sensorOk && std::isfinite(r.gasRatio) && r.gasRatio >= 0) {
+    m.lastRatio = r.gasRatio;
+    m.lastRatioMs = r.nowMs;
+    m.hasPrevRatio = true;
+  }
 
   if (next != prev) {
     m.state = next;

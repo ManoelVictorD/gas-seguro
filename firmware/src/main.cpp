@@ -77,6 +77,11 @@ static bool valveIsClosed = false;
 static unsigned long lastPublishMs = 0;
 static unsigned long lastBuzzerToggleMs = 0;
 static bool buzzerLevel = false;
+// Última leitura real (auditoria 12/12): o rearme julga ESTA leitura,
+// nunca um valor hardcoded que sempre aceita.
+static float lastRatio = 1.0f;
+static float lastPct = 100.0f;
+static bool lastSensorOk = false;
 
 static float remainingPct(float weightKg) {
   const float pct = (weightKg - kTareKg) / kFullGasKg * 100.0f;
@@ -131,7 +136,7 @@ static void onMqttCommand(char* topic, uint8_t* payload, unsigned int length) {
     MachineStep(machine, r, &t);
     publishEvent("comando", "vazamento simulado pelo painel");
   } else if (acao == "rearmar") {
-    Reading r{1.0f, remainingPct(20.0f), true, now};
+    Reading r{lastRatio, lastPct, lastSensorOk, now};
     if (MachineRearm(machine, r)) {
       publishEvent("comando", "sistema rearmado manualmente");
     } else {
@@ -196,6 +201,9 @@ void loop() {
   const float weightKg = scale.get_units(5);
   const float pct = remainingPct(weightKg);
 
+  lastRatio = ratio;
+  lastPct = pct;
+  lastSensorOk = ok;
   Reading r{ratio, pct, ok, now};
   Transition t;
   if (MachineStep(machine, r, &t)) {
@@ -229,7 +237,7 @@ void loop() {
   if (digitalRead(kPinRearmButton) == LOW) {
     delay(50);
     if (digitalRead(kPinRearmButton) == LOW) {
-      Reading rr{1.0f, pct, ok, now};
+      Reading rr{ratio, pct, ok, now};
       if (MachineRearm(machine, rr)) {
         publishEvent("comando", "rearme físico (botão no hardware)");
       }
