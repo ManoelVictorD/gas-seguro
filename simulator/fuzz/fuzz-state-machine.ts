@@ -85,7 +85,12 @@ describe("fuzzing da máquina de estados do gás (A46)", () => {
           } else if (prev === "emergencia") {
             expect(machine.state).toBe("emergencia");
           } else if (prev === "falha") {
-            expect(machine.state).toBe("normal");
+            // Recuperação reavalia a leitura atual (auditoria 12/12):
+            // gás crítico volta direto para emergência, nunca "normal"
+            // fingido com gás alto.
+            if (reading.gasRatio >= 4) expect(machine.state).toBe("emergencia");
+            else if (reading.gasRatio >= 1.5 || reading.weightPct < 15) expect(machine.state).toBe("atencao");
+            else expect(machine.state).toBe("normal");
           }
         }
       }),
