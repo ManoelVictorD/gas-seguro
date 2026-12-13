@@ -13,6 +13,7 @@ jobs:
   ts-tests:
     name: Testes TypeScript (simulador)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,6 +36,7 @@ jobs:
   panel-build:
     name: Build do painel (React)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -57,6 +59,7 @@ jobs:
   firmware:
     name: Firmware ESP32 (build + testes nativos)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -78,6 +81,7 @@ jobs:
   trivy:
     name: Trivy (vulnerabilidades)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
       actions: write
@@ -109,6 +113,7 @@ jobs:
   gitleaks:
     name: Gitleaks (segredos, histórico completo)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -131,6 +136,7 @@ jobs:
   semgrep:
     name: Semgrep (SAST)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
       security-events: write
@@ -158,6 +164,7 @@ jobs:
   codeql:
     name: CodeQL (security-extended)
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # CG-010: todo job tem timeout
     permissions:
       contents: read
       security-events: write
@@ -178,6 +185,7 @@ jobs:
   dependency-review:
     name: dependency-review
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
@@ -192,6 +200,7 @@ jobs:
   docker-panel:
     name: build da imagem do painel + Trivy
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     needs: panel-build
     permissions:
       contents: read
@@ -213,6 +222,7 @@ jobs:
   lockfile:
     name: Verificar actions.lock
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -232,6 +242,7 @@ jobs:
   zizmor:
     name: Zizmor (auditoria de workflows)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
