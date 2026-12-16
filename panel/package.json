@@ -11,6 +11,9 @@
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "@vitejs/plugin-react": "^4.3.4",
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.3"
   },
@@ -23,7 +26,8 @@
     "build": "vite build",
     "dev": "node server/server.mjs",
     "start": "node server/server.mjs",
-    "test": "node --test server/server.test.mjs server/adversarial.test.mjs"
+    "test": "node --test server/server.test.mjs server/adversarial.test.mjs",
+    "test:ui-elevacao": "node ../scripts/elevacao-ui.mjs"
   },
   "type": "module",
   "version": "1.0.0"

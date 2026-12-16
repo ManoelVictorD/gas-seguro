@@ -27,7 +27,7 @@ jobs:
         working-directory: simulator
       - run: npm run typecheck
         working-directory: simulator
-      - run: npm test
+      - run: npm run test:coverage
         working-directory: simulator
       - name: npm audit simulador (bloqueia high/critical)
         run: npm audit --audit-level=high
@@ -259,3 +259,34 @@ jobs:
           min-confidence: low
           advanced-security: 'false'
           annotations: 'true'
+
+  elevacao-ui:
+    name: Elevação UI (axe, visual-regression, performance budget)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: panel/package-lock.json
+      - run: npm ci
+        working-directory: panel
+      - name: Confirmar Chrome pré-instalado no runner
+        run: |
+          command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
+
+      - name: Build para elevação UI
+        run: npm run build
+        working-directory: panel
+      - name: Axe + visual-regression + performance budget
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:ui-elevacao
+        working-directory: panel
+

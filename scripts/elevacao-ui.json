@@ -1,0 +1,12 @@
+{
+  "dir": "panel/dist",
+  "base": "/",
+  "toolsDir": "panel",
+  "entry": "index.html",
+  "baseline": "tests/visual-regression/baseline.png",
+  "budgetBytes": 273000,
+  "budgetMs": 20000,
+  "maxDiffRatio": 0.02,
+  "axeMaxGraves": 1,
+  "nota": "medido na elevação onda 9 (16/12/2026): 237190 bytes transferidos no load; budget 273000 = medido/dist com margem de 15% registrada (ratchet A81/A86); estouro reprova o CI. Axe graves medidos: 1 (teto ratchet; correção visual aguarda liberação da pausa de design de 16/12 10:26)."
+}
