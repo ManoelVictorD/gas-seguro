@@ -65,7 +65,7 @@ Detalhes em [`docs/architecture.md`](docs/architecture.md) e [`docs/THREAT-MODEL
 ## Testes
 
 ```bash
-cd simulator && npm test        # 45 testes Vitest (estados, peso/dias, calibração, simulador)
+cd simulator && npm test        # 68 testes Vitest (estados, peso/dias, calibração, simulador)
 cd ../firmware && pio test -e native   # 13 testes C++ (estados, filtro, CRC)
 cd ../firmware && pio run -e esp32dev # compila o firmware (sem hardware)
 ```

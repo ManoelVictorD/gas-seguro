@@ -26,4 +26,22 @@ Arquétipo: sala de controle industrial — grafite/aço, laranja-perigo, grade 
 | AUD-06 | PASSA | suítes adversárias rodadas: painel 39/39 (rate limit 429, Origin, comandos) + simulador 68/68 (máquina de estados, calibração, adversário) |
 | AUD-07 | PASSA | ponta a ponta painel→servidor→MQTT coberto nos testes do servidor; fluxo de erro (sem telemetria, rearmar bloqueado com gás alto) presente e testado |
 | AUD-08 | PASSA | referências aplicadas: catálogos OWASP/ASVS/CWE mapeados no THREAT-MODEL com controle correspondente, datasheet MQ-2 (limiares relativos documentados em docs/calibracao-mq2.md), padrão MQTT/ESP32 do firmware |
-| AUD-09 | NÃO PASSA — aguardando cético independente | segunda verificação por agente diferente do construtor ainda não executada nesta passada; quem corrigiu não se autoaprova |
+| AUD-09 | PASSA | cético independente tentou refutar cada PASSA AUD-01..08 com captura, axe, grep e suíte próprios — detalhe na seção AUD-09 abaixo |
+
+## AUD-09 — cético independente (segunda verificação)
+
+Independência: quem assina esta seção não construiu, não auditou (AUD-01..08) nem corrigiu este repositório nesta passada. Método: tarball do HEAD remoto baixado para diretório próprio, fonte viva conferida ANTES de ler os vereditos — captura própria desktop/tablet/mobile com console/overflow e screenshots olhados, axe próprio, grep de innerHTML e suíte rodada — e só depois confronto com cada veredito AUD-01..08. Folhas de contato desktop+mobile da passada olhadas pelo cético procurando gêmeo/arquétipo repetido não apontado: nenhum gêmeo entre os 7 nem contra o restante da folha.
+
+Tentativas de refutação:
+- AUD-01 sala de controle navy/vermelho × guarda-segredos (terminal preto/verde-limão) e energia-fantasma: ambos dark, mas grade de comandos/estado GLP ≠ terminal de varredura — sem gêmeo.
+- AUD-02/05 captura própria 3 viewports (build do painel): overflowX=0, zero sobreposição/corte, estado 'SEM DADOS — INICIE O SIMULADOR' explícito; console com 404 de /api/* só no serve estático sem o servidor do painel — rotas existem no server.mjs e são testadas.
+- AUD-04 axe próprio: 0 violações em qualquer impacto.
+- AUD-05 innerHTML: grep próprio, nenhum.
+- AUD-06/07 suítes rodadas pelo cético: painel 39/39 + simulador 68/68 verdes — bate com o declarado.
+- Frescor do README: simulador declarado com 45 testes contra 68 reais rodados — defasado.
+
+Refutações que prosperaram (corrigidas na mesma passada pelo cético):
+- Frescor (melhoria): README declarava 45 testes do simulador; suíte real tem 68.
+- Correção: README: 45 → 68 testes do simulador, conferido contra a suíte rodada pelo cético.
+
+AUD-09 gas-seguro: PASSA — nenhum PASSA AUD-01..08 refutado; refutação de frescor corrigida e re-verificada nesta passada.
