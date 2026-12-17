@@ -17,7 +17,7 @@ let server;
 
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), "gas-painel-teste-"));
-  server = createServer({ mqttClient: fakeMqtt, dataDir });
+  server = createServer({ mqttClient: fakeMqtt, dataDir, commandSecret: 'segredo-teste' });
 });
 
 afterEach(async () => {
@@ -180,7 +180,7 @@ describe("events.json corrompido no carregamento", () => {
     const { writeFileSync } = await import("node:fs");
     await server.app.close();
     writeFileSync(join(dataDir, "events.json"), JSON.stringify({ nao: "um array" }));
-    server = createServer({ mqttClient: fakeMqtt, dataDir });
+    server = createServer({ mqttClient: fakeMqtt, dataDir, commandSecret: 'segredo-teste' });
     const res = await server.app.inject({ method: "GET", url: "/api/state" });
     assert.equal(res.statusCode, 200);
     assert.deepEqual(JSON.parse(res.body).events, []);
@@ -200,7 +200,7 @@ describe("events.json corrompido no carregamento", () => {
       join(dataDir, "events.json"),
       JSON.stringify([{ tipo: "valvula", detalhe: "ok", ts: "1" }, "lixo", 42, { sem: "tipo" }, null]),
     );
-    server = createServer({ mqttClient: fakeMqtt, dataDir });
+    server = createServer({ mqttClient: fakeMqtt, dataDir, commandSecret: 'segredo-teste' });
     assert.equal(server.getState().events.length, 1);
     assert.equal(server.getState().events[0].tipo, "valvula");
   });

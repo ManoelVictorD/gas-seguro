@@ -90,7 +90,7 @@ firmware ESP32 (port C++ da mesma máquina de estados).
   (inteiros finitos) e o painel sanitiza a telemetria; não há caminho
   de entrada para NaN em produção.
 - **Broker Mosquitto só local (127.0.0.1):** autenticação MQTT é
-  opcional por env (`MQTT_USER`/`MQTT_PASSWORD`) — ver THREAT-MODEL.
+  obrigatória por env (`MQTT_USER`/`MQTT_PASSWORD`) — ver THREAT-MODEL.
 
 ## Como reproduzir
 

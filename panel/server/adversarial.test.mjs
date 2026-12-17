@@ -18,7 +18,7 @@ let server;
 
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), "gas-painel-adv-"));
-  server = createServer({ mqttClient: fakeMqtt, dataDir });
+  server = createServer({ mqttClient: fakeMqtt, dataDir, commandSecret: 'segredo-teste' });
 });
 
 afterEach(async () => {

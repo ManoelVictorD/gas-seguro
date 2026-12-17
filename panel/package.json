@@ -26,7 +26,7 @@
     "build": "vite build",
     "dev": "node server/server.mjs",
     "start": "node server/server.mjs",
-    "test": "node --test server/server.test.mjs server/adversarial.test.mjs server/auditoria-especializada-1712.test.mjs",
+    "test": "node --test server/server.test.mjs server/adversarial.test.mjs server/auditoria-especializada-1712.test.mjs server/mqtt-seguro.test.mjs",
     "test:ui-elevacao": "node ../scripts/elevacao-ui.mjs",
     "test:qa-visual": "node ../scripts/qa-visual.mjs"
   },

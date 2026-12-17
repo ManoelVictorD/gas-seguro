@@ -18,7 +18,8 @@
 #include <HX711.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
-#include <WiFiClient.h>
+#include <WiFiClientSecure.h>
+#include <mbedtls/md.h>
 
 #include "sensors.h"
 #include "state.h"
@@ -33,16 +34,23 @@
 #define WIFI_SSID ""
 #define WIFI_PASSWORD ""
 #define MQTT_BROKER "192.168.0.100"
-#define MQTT_PORT 1883
+#define MQTT_PORT 8883
 #endif
-// Autenticação MQTT opcional (ver docs/THREAT-MODEL.md): quando o broker
-// exige usuário/senha, defina MQTT_USER/MQTT_PASSWORD no secrets.h.
-// O #ifndef mantém compatível o secrets.h antigo (sem esses campos).
+// Crítico ESP-09/12 (risco físico GLP): MQTT só TLS 8883 + usuário/senha e
+// comando só assinado HMAC-SHA256 (GAS_COMMAND_SECRET) com nonce anti-replay.
+// Sem credencial/segredo/CA o firmware NÃO conecta no broker — o corte local
+// continua (fail-safe); nunca canal de comando anônimo em claro.
 #ifndef MQTT_USER
 #define MQTT_USER ""
 #endif
 #ifndef MQTT_PASSWORD
 #define MQTT_PASSWORD ""
+#endif
+#ifndef GAS_COMMAND_SECRET
+#define GAS_COMMAND_SECRET ""
+#endif
+#ifndef MQTT_CA_CERT
+#define MQTT_CA_CERT ""
 #endif
 
 using namespace gasseguro;
@@ -66,7 +74,7 @@ static constexpr const char* kMqttTopicTelemetry = "gas-seguro/telemetria";
 static constexpr const char* kMqttTopicEvents = "gas-seguro/eventos";
 static constexpr const char* kMqttTopicCommand = "gas-seguro/comando";
 
-static WiFiClient wifiClient;
+static WiFiClientSecure wifiClient;
 static PubSubClient mqtt(wifiClient);
 static HX711 scale;
 static Servo valveServo;
@@ -107,10 +115,48 @@ static void setValveClosed(bool closed) {
   }
 }
 
+static String extractField(const String& msg, const char* campo) {
+  const String kKey = String("\"") + campo + "\":\"";
+  const int start = msg.indexOf(kKey);
+  if (start < 0) return String();
+  const int valueStart = start + static_cast<int>(kKey.length());
+  const int valueEnd = msg.indexOf('"', valueStart);
+  if (valueEnd < 0) return String();
+  return msg.substring(valueStart, valueEnd);
+}
+
+static String gLastNonce;
+
+// Comando só executa assinado: HMAC-SHA256(segredo, "acao.nonce.ts") em hex,
+// nonce novo (anti-replay). Sem segredo configurado, nada executa.
+static bool commandSignatureValid(const String& msg, const String& acao) {
+  if (GAS_COMMAND_SECRET[0] == '\0') return false;
+  const String nonce = extractField(msg, "nonce");
+  const String ts = extractField(msg, "ts");
+  const String assinatura = extractField(msg, "assinatura");
+  if (nonce.length() != 32 || assinatura.length() != 64 || ts.length() == 0) return false;
+  if (nonce == gLastNonce) return false;
+  const String base = acao + "." + nonce + "." + ts;
+  unsigned char mac[32];
+  const mbedtls_md_info_t* info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  if (mbedtls_md_hmac(info, reinterpret_cast<const unsigned char*>(GAS_COMMAND_SECRET),
+                      strlen(GAS_COMMAND_SECRET),
+                      reinterpret_cast<const unsigned char*>(base.c_str()),
+                      base.length(), mac) != 0) return false;
+  char hex[65];
+  for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", mac[i]);
+  // Comparação em tempo constante.
+  unsigned char diff = 0;
+  for (int i = 0; i < 64; i++) diff |= static_cast<unsigned char>(hex[i] ^ assinatura[i]);
+  if (diff != 0) return false;
+  gLastNonce = nonce;
+  return true;
+}
+
 static void onMqttCommand(char* topic, uint8_t* payload, unsigned int length) {
   (void)topic;
-  // Payload limitado: o comando é um JSON curto {"acao":"...","ts":"..."}.
-  if (length == 0 || length > 256) return;
+  // Payload limitado: comando assinado {"acao","nonce","ts","assinatura"}.
+  if (length == 0 || length > 512) return;
   String msg;
   msg.reserve(length);
   for (unsigned int i = 0; i < length; i++) msg += static_cast<char>(payload[i]);
@@ -123,6 +169,7 @@ static void onMqttCommand(char* topic, uint8_t* payload, unsigned int length) {
   const int valueEnd = msg.indexOf('"', valueStart);
   if (valueEnd < 0 || valueEnd - valueStart > 32) return;
   const String acao = msg.substring(valueStart, valueEnd);
+  if (!commandSignatureValid(msg, acao)) return;  // fail-safe: ignora
   const uint32_t now = millis();
   if (acao == "teste_buzzer") {
     digitalWrite(kPinBuzzer, HIGH);
@@ -152,12 +199,12 @@ static void onMqttCommand(char* topic, uint8_t* payload, unsigned int length) {
 static void connectMqtt() {
   if (mqtt.connected()) return;
   if (WiFi.status() != WL_CONNECTED) return;
-  // Autenticação MQTT quando configurada (MQTT_USER/MQTT_PASSWORD no
-  // secrets.h); sem ela, conecta anônimo (broker local, ver THREAT-MODEL).
-  const bool useAuth = MQTT_USER[0] != '\0';
-  const bool connected = useAuth
-      ? mqtt.connect("gas-seguro-esp32", MQTT_USER, MQTT_PASSWORD)
-      : mqtt.connect("gas-seguro-esp32");
+  // Fail-safe: sem usuário/senha, segredo de comando ou CA do broker, não
+  // conecta — telemetria/comando param, o corte local continua.
+  if (MQTT_USER[0] == '\0' || MQTT_PASSWORD[0] == '\0' ||
+      GAS_COMMAND_SECRET[0] == '\0' || MQTT_CA_CERT[0] == '\0') return;
+  wifiClient.setCACert(MQTT_CA_CERT);
+  const bool connected = mqtt.connect("gas-seguro-esp32", MQTT_USER, MQTT_PASSWORD);
   if (connected) {
     mqtt.subscribe(kMqttTopicCommand);
   }

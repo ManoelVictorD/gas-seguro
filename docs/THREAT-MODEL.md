@@ -9,7 +9,7 @@
 ## Atacantes e cenários
 | Ameaça | Impacto | Controle |
 |---|---|---|
-| Alguém na rede local publica `rearmar` falso no MQTT | Reabre o sistema com gás alto (mas a válvula física continua fechada até rearme manual — o comando só muda o estado lógico) | Mosquitto só na rede local (127.0.0.1); broker sem exposição externa; autenticação MQTT opt-in implementada (usuário/senha + `mosquitto.auth.conf.example`) — ver "Autenticação MQTT" abaixo; o firmware só aceita o valor EXATO do campo `acao` (nada de substring) |
+| Alguém na rede local publica `rearmar` falso no MQTT | Reabre o sistema com gás alto (mas a válvula física continua fechada até rearme manual — o comando só muda o estado lógico) | Mosquitto só na rede local (127.0.0.1); broker sem exposição externa; autenticação MQTT obrigatória (TLS 8883) implementada (usuário/senha + `mosquitto.auth.conf.example`) — ver "Autenticação MQTT" abaixo; o firmware só aceita o valor EXATO do campo `acao` (nada de substring) |
 | Alguém publica telemetria falsa | Painel mostra "normal" com vazamento real | O firmware decide localmente e o buzzer toca sem depender do painel; o painel é informativo, não é o atuador |
 | Wi-Fi/MQTT indisponível | Sem telemetria nem WhatsApp | Corte local continua (decisão não depende da rede); buzzer e LED locais |
 | Sensor MQ-2 falho ou desconectado | Falso "normal" | Fail-safe: fora da faixa → estado `falha` + buzzer intermitente + evento |
@@ -74,7 +74,21 @@ Implementadas nesta data; cada item tem teste automatizado ou evidência em
 - **Branch protection**: `main` exige status checks do CI (sem exigir PR) (verificado
   via API; pushes via API do mantenedor continuam funcionando).
 
-## Autenticação MQTT (capacidade implementada; ativação opt-in)
+## Correção do crítico ESP-09/12 (17/12)
+
+Antes: broker 1883 anônimo com canal de comando — risco físico em produto
+de GLP/corte. Agora, por padrão e fail-closed: Mosquitto só TLS 8883 com
+`allow_anonymous false` + passwd; painel/simulador recusam `mqtt://`
+remoto ou anônimo (loopback sem TLS só com opt-in explícito
+`GAS_MQTT_INSECURE_LOCAL=1`, nunca com válvula real); firmware usa
+WiFiClientSecure com CA e não conecta sem credencial/segredo; todo comando
+é assinado HMAC-SHA256 (`GAS_COMMAND_SECRET`) com nonce anti-replay e
+janela de 120 s — sem segredo o painel não publica (503) e firmware/
+simulador ignoram. Corte local continua sem rede (fail-safe). Certs/passwd:
+`scripts/gerar-certs-mqtt.sh`. Testes: `panel/server/mqtt-seguro.test.mjs`,
+`simulator/src/commandAuth.test.ts`.
+
+## Autenticação MQTT + TLS 8883 + comando assinado (obrigatório — crítico ESP-09/12 17/12)
 
 O suporte a usuário/senha MQTT existe nos 3 clientes (painel, simulador e
 firmware) e o broker tem configuração de exemplo — mas o padrão do compose

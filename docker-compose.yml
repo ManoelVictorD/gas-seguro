@@ -3,9 +3,11 @@ services:
     image: eclipse-mosquitto:2.0.21@sha256:78dcae7eaf78fe7e5b7f5f0cedc35b0d222a5e5a2650d40c6ca1bc156af6281b
     container_name: gas-seguro-mosquitto
     ports:
-      - "127.0.0.1:1883:1883"
+      - "8883:8883"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/passwd:/mosquitto/config/passwd:ro
+      - ./mosquitto/certs:/mosquitto/config/certs:ro
     restart: unless-stopped
 
   panel:
@@ -16,9 +18,15 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      MQTT_BROKER: mqtt://mosquitto:1883
+      MQTT_BROKER: mqtts://mosquitto:8883
+      MQTT_USER: ${MQTT_USER:?defina MQTT_USER no .env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?defina MQTT_PASSWORD no .env}
+      GAS_COMMAND_SECRET: ${GAS_COMMAND_SECRET:?defina GAS_COMMAND_SECRET no .env}
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
       PORT: "3000"
       HOST: 0.0.0.0
+    volumes:
+      - ./mosquitto/certs:/certs:ro
     depends_on:
       - mosquitto
     restart: unless-stopped

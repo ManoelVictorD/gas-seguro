@@ -14,14 +14,18 @@
  *   (telemetria MQTT, eventos MQTT, corpo do comando); sem CORS (same-origin);
  *   guarda de Origin no POST /api/command (CSRF — um site malicioso não
  *   aciona a válvula pelo navegador do operador).
- *   O broker Mosquitto é só local (127.0.0.1); autenticação MQTT é opcional
- *   por env (MQTT_USER/MQTT_PASSWORD) — ver docs/THREAT-MODEL.md.
+ *   Canal de comando (parecer ESP-09/12 17/12, risco físico GLP): broker
+ *   exige TLS 8883 + usuário/senha (mqtt:// só loopback com opt-in explícito
+ *   GAS_MQTT_INSECURE_LOCAL=1, nunca em montagem real) e todo comando é
+ *   assinado HMAC-SHA256 com GAS_COMMAND_SECRET + nonce anti-replay;
+ *   sem segredo o painel NÃO publica comando (fail-safe 503).
  */
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
+import { createHmac, randomBytes } from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -32,6 +36,27 @@ const EVENTS_FILE = join(DATA_DIR, "events.json");
 const BROKER = process.env.MQTT_BROKER ?? "";
 const MQTT_USER = process.env.MQTT_USER ?? "";
 const MQTT_PASSWORD = process.env.MQTT_PASSWORD ?? "";
+const COMMAND_SECRET = process.env.GAS_COMMAND_SECRET ?? "";
+
+/** Broker seguro ou não sobe: mqtts:// (TLS 8883) + autenticação.
+ * mqtt:// anônimo era o crítico ESP-09/12 — só loopback com opt-in
+ * explícito para simulador local, nunca com válvula real. */
+export function validarBrokerSeguro(broker, { user = "", password = "", insecureLocal = false } = {}) {
+  if (!broker) return;
+  let u;
+  try { u = new URL(broker); } catch { throw new Error("MQTT_BROKER inválido"); }
+  const loopback = ["127.0.0.1", "localhost", "::1"].includes(u.hostname);
+  if (u.protocol === "mqtt:" && !(insecureLocal && loopback)) {
+    throw new Error("MQTT_BROKER sem TLS recusado: use mqtts://host:8883 (mqtt:// só loopback com GAS_MQTT_INSECURE_LOCAL=1)");
+  }
+  if (u.protocol !== "mqtts:" && u.protocol !== "mqtt:") throw new Error(`MQTT_BROKER protocolo recusado: ${u.protocol}`);
+  if (!user || !password) throw new Error("MQTT_USER/MQTT_PASSWORD obrigatórios: broker anônimo recusado (canal de comando GLP)");
+}
+
+export function assinarComando(acao, secret, nonce = randomBytes(16).toString("hex"), ts = new Date().toISOString()) {
+  const assinatura = createHmac("sha256", secret).update(`${acao}.${nonce}.${ts}`).digest("hex");
+  return { acao, nonce, ts, assinatura };
+}
 const PORT = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error(`PORT inválida: ${process.env.PORT}`);
@@ -140,7 +165,7 @@ function sanitizeEvent(ev, clock) {
   return { tipo: ev.tipo, detalhe: ev.detalhe ?? "", ts: ts ?? clock().toISOString() };
 }
 
-export function createServer({ mqttClient = null, clock = () => new Date(), dataDir = DATA_DIR } = {}) {
+export function createServer({ mqttClient = null, clock = () => new Date(), dataDir = DATA_DIR, commandSecret = COMMAND_SECRET } = {}) {
   const EVENTS_FILE = join(dataDir, "events.json");
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024, connectionTimeout: 30_000, requestTimeout: 30_000 });
   let lastTelemetry = null;
@@ -271,7 +296,11 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
     if (typeof acao !== "string" || !VALID_ACTIONS.has(acao)) {
       return reply.code(400).send({ error: "ação inválida", validas: [...VALID_ACTIONS] });
     }
-    const payload = JSON.stringify({ acao, ts: clock().toISOString() });
+    if (mqttClient && !commandSecret) {
+      // Fail-safe: sem segredo não existe comando assinado — não publica.
+      return reply.code(503).send({ error: "GAS_COMMAND_SECRET ausente: comando recusado (fail-safe)" });
+    }
+    const payload = JSON.stringify(assinarComando(acao, commandSecret, undefined, clock().toISOString()));
     if (mqttClient) {
       mqttClient.publish?.("gas-seguro/comando", payload);
     }
@@ -309,9 +338,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (BROKER) {
     const mqtt = await import("mqtt").catch(() => null);
     if (mqtt) {
-      // Autenticação MQTT opcional (ver docs/THREAT-MODEL.md): quando o broker
-      // exige usuário/senha, defina MQTT_USER/MQTT_PASSWORD no ambiente.
-      const mqttOptions = MQTT_USER ? { username: MQTT_USER, password: MQTT_PASSWORD } : {};
+      validarBrokerSeguro(BROKER, { user: MQTT_USER, password: MQTT_PASSWORD, insecureLocal: process.env.GAS_MQTT_INSECURE_LOCAL === "1" });
+      if (!COMMAND_SECRET) throw new Error("GAS_COMMAND_SECRET obrigatório com broker (comando assinado)");
+      const mqttOptions = { username: MQTT_USER, password: MQTT_PASSWORD, rejectUnauthorized: true };
       mqttClient = mqtt.default.connect(BROKER, mqttOptions);
       mqttClient.on("connect", () => console.log(`gas-seguro: painel conectado ao broker ${maskBroker(BROKER)}`));
       mqttClient.on("error", (err) => console.error("MQTT:", err.message));
