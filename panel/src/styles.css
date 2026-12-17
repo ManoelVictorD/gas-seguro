@@ -10,13 +10,13 @@
   --superficie: #1f2937;
   --aco: #374151;
   --aco-claro: #4b5563;
-  --laranja: #ea580c;
+  --laranja: #fb923c; /* AUD-04: #ea580c sobre #1f2937 = 4,12:1; #fb923c = 6,49:1 */
   --laranja-escuro: #c2410c;
   --vermelho: #dc2626;
   --vermelho-escuro: #b91c1c;
   --texto: #f9fafb;
   --cinza: #9ca3af;
-  --verde-seguro: #16a34a;
+  --verde-seguro: #22c55e; /* AUD-04: #16a34a sobre #1f2937 = 4,45:1; #22c55e = 6,44:1 */
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --sans: Inter, "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -33,7 +33,7 @@ body {
   font-family: var(--sans);
 }
 
-::selection { background: var(--laranja); color: #fff; }
+::selection { background: var(--laranja-escuro); color: #fff; }
 code { color: var(--laranja); font-family: var(--mono); }
 
 :focus-visible {
@@ -208,9 +208,9 @@ code { color: var(--laranja); font-family: var(--mono); }
 /* Ações: laranja-perigo, rótulo em caixa alta, confirmação visual clara */
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 button {
-  background: var(--laranja);
+  background: var(--laranja-escuro); /* AUD-04: branco sobre #c2410c = 5,18:1 (sobre #ea580c era 3,55:1) */
   color: #fff;
-  border: 2px solid var(--laranja);
+  border: 2px solid var(--laranja-escuro);
   border-radius: 2px;
   padding: 12px 16px;
   font-family: var(--sans);
@@ -220,7 +220,7 @@ button {
   text-transform: uppercase;
   cursor: pointer;
 }
-button:hover:not(:disabled) { background: var(--laranja-escuro); border-color: var(--laranja-escuro); }
+button:hover:not(:disabled) { background: #9a3412; border-color: #9a3412; }
 button:disabled { opacity: 0.5; cursor: wait; }
 button.danger { background: var(--vermelho); border-color: var(--vermelho); }
 button.danger:hover:not(:disabled) { background: var(--vermelho-escuro); border-color: var(--vermelho-escuro); }

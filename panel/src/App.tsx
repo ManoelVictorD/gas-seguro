@@ -35,9 +35,9 @@ const STATE_ICON: Record<Estado, string> = {
 };
 
 const STATE_COLOR: Record<Estado, string> = {
-  normal: "#16a34a",
-  atencao: "#ea580c",
-  alerta: "#ea580c",
+  normal: "#22c55e",
+  atencao: "#fb923c",
+  alerta: "#fb923c",
   emergencia: "#dc2626",
   falha: "#dc2626",
 };
