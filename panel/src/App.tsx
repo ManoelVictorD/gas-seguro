@@ -64,6 +64,8 @@ export default function App() {
   const [history, setHistory] = useState<Telemetry[]>([]);
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [carregandoDados, setCarregandoDados] = useState(true);
+  const [erroConexao, setErroConexao] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -74,8 +76,13 @@ export default function App() {
       if (s.telemetry) setTelemetry(s.telemetry);
       if (s.events) setEvents(s.events);
       if (h.history) setHistory(h.history);
+      setErroConexao(false);
     } catch {
-      // Sem servidor: o painel mostra o aviso de "sem dados".
+      // Sem servidor: estado de erro explícito com recuperação (A95),
+      // nunca "seguro" silencioso sem telemetria.
+      setErroConexao(true);
+    } finally {
+      setCarregandoDados(false);
     }
   }, []);
 
@@ -133,7 +140,21 @@ export default function App() {
       <main className="grid">
         <section className="card" aria-label="Estado atual">
           <h2>Estado atual</h2>
-          {hasData ? (
+          {carregandoDados && !hasData ? (
+            <p className="muted" data-estado="carregando" role="status" aria-busy="true">
+              Carregando a telemetria do botijão…
+            </p>
+          ) : erroConexao && !hasData ? (
+            <div data-estado="erro" role="alert">
+              <p className="muted">
+                Erro: painel sem conexão com o servidor de telemetria. Sem leitura, nada é
+                afirmado como seguro.
+              </p>
+              <button type="button" onClick={() => { setCarregandoDados(true); refresh(); }}>
+                Tentar conectar de novo
+              </button>
+            </div>
+          ) : hasData ? (
             <dl className="metrics">
               <div>
                 <dt>Gás (razão sobre a baseline)</dt>
@@ -200,7 +221,7 @@ export default function App() {
         <section className="card wide" aria-label="Histórico de eventos">
           <h2>Histórico de eventos</h2>
           {events.length === 0 ? (
-            <p className="muted">Nenhum evento registrado ainda.</p>
+            <p className="muted" data-estado="vazio">Nenhum evento registrado ainda. Quando o nível de gás mudar, o evento aparece aqui.</p>
           ) : (
             <table>
               <thead>

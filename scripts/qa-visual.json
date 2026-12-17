@@ -1,0 +1,70 @@
+{
+  "dir": "panel/dist",
+  "base": "/",
+  "toolsDir": "panel",
+  "entry": "index.html",
+  "keyText": "gas-seguro",
+  "api": {
+    "/api/state": {
+      "telemetry": {
+        "gas_ppm": null,
+        "gas_ratio": 1.02,
+        "peso_kg": 9.4,
+        "pct_restante": 62.5,
+        "dias_restantes": 38,
+        "estado": "normal",
+        "ts": "2026-12-17T12:00:00.000Z"
+      },
+      "events": []
+    },
+    "/api/history": {
+      "history": [
+        {
+          "gas_ppm": null,
+          "gas_ratio": 1.0,
+          "peso_kg": 9.5,
+          "pct_restante": 63,
+          "dias_restantes": 39,
+          "estado": "normal",
+          "ts": "2026-12-17T11:59:00.000Z"
+        },
+        {
+          "gas_ppm": null,
+          "gas_ratio": 1.02,
+          "peso_kg": 9.4,
+          "pct_restante": 62.5,
+          "dias_restantes": 38,
+          "estado": "normal",
+          "ts": "2026-12-17T12:00:00.000Z"
+        }
+      ]
+    }
+  },
+  "estados": {
+    "carregando": {
+      "delay": "**/api/state"
+    },
+    "vazio": {
+      "steps": [],
+      "assertText": "Nenhum evento registrado ainda"
+    },
+    "erro": {
+      "abort": "**/api/**",
+      "assertText": "Erro: painel sem conexão com o servidor de telemetria",
+      "recoverySteps": [
+        {
+          "clickText": "Tentar conectar de novo"
+        },
+        {
+          "waitMs": 1500
+        }
+      ],
+      "assertAfterText": "GLP restante"
+    }
+  },
+  "baseline": "tests/visual/baseline-1440.png",
+  "maxDiffRatio": 0.045,
+  "axeMaxGraves": 0,
+  "overflowMaxPx": 1,
+  "settleMs": 700
+}

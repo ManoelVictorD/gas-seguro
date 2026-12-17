@@ -1,7 +1,7 @@
 /**
  * gas-seguro — simulador (sensores virtuais).
  *
- * Roda TODO o pipeline sem hardware: sensores virtuais → mesma máquina de
+ * Roda o pipeline inteiro sem hardware: sensores virtuais → mesma máquina de
  * estados do firmware → mesmos tópicos MQTT, mesmos formatos. O painel não
  * sabe a diferença entre o simulador e o ESP32 real.
  *
