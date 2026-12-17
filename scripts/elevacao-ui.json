@@ -7,6 +7,6 @@
   "budgetBytes": 273000,
   "budgetMs": 20000,
   "maxDiffRatio": 0.02,
-  "axeMaxGraves": 1,
-  "nota": "medido na elevação onda 9 (16/12/2026): 237190 bytes transferidos no load; budget 273000 = medido/dist com margem de 15% registrada (ratchet A81/A86); estouro reprova o CI. Axe graves medidos: 1 (teto ratchet; correção visual aguarda liberação da pausa de design de 16/12 10:26)."
+  "axeMaxGraves": 0,
+  "nota": "medido na elevação onda 9 (16/12/2026): 237190 bytes transferidos no load; budget 273000 = medido/dist com margem de 15% registrada (ratchet A81/A86); estouro reprova o CI. Axe graves: teto ratchet baixado de 1 para 0 em 17/12/2026 após correção de contraste AA (medido 0 no CI e local); baseline visual regenerada na mesma data após revisão visual do screenshot (botões mais escuros, layout íntegro), teto de diff mantido em 2,0%."
 }
