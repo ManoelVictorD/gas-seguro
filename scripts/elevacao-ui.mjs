@@ -143,7 +143,13 @@ try {
       }
       const ratio = diff / (expected.width * expected.height);
       console.log(`visual-regression: diff ${(ratio * 100).toFixed(3)}% (máx ${(cfg.maxDiffRatio * 100).toFixed(1)}%)`);
-      if (ratio > cfg.maxDiffRatio) { console.error("visual-regression: diff acima do teto"); falhas += 1; }
+      if (ratio > cfg.maxDiffRatio) {
+        // Screenshot real do CI para revisão antes de trocar a baseline.
+        const actualPath = join(raiz, "tests/visual-regression/actual.png");
+        mkdirSync(dirname(actualPath), { recursive: true });
+        writeFileSync(actualPath, shot);
+        console.error("visual-regression: diff acima do teto"); falhas += 1;
+      }
     }
   }
   await page.close();
