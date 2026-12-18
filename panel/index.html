@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" lang="pt-BR" lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,18 @@
     <meta name="theme-color" content="#111827" />
     <title>gas-seguro — Painel de controle</title>
     <link rel="icon" href="data:,">
-  </head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'">
+<style data-elevacao-a11y>
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:0;padding:.6rem 1rem;background:#111827;color:#fff;z-index:9999}
+.skip-link:focus{left:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+<meta property="og:title" content="gas-seguro">
+<meta property="og:description" content="gas-seguro — detecção de vazamento de GLP e corte automático do gás (ESP32, MQTT, painel e simulador).">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+</head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

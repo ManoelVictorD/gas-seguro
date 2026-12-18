@@ -1,1 +1,14 @@
-{"description":"gas-seguro — detecção de vazamento de GLP e corte automático do gás (ESP32, MQTT, painel e simulador).","engines":{"node":">=24.24.0"},"name":"gas-seguro","private":true,"version":"1.0.0"}
+{
+  "description": "gas-seguro — detecção de vazamento de GLP e corte automático do gás (ESP32, MQTT, painel e simulador).",
+  "engines": {
+    "node": ">=24.24.0"
+  },
+  "name": "gas-seguro",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "teclado-check": "node scripts/teclado-check.mjs",
+    "format-check": "node scripts/format-check.mjs",
+    "lint": "node scripts/lint-real.mjs"
+  }
+}
