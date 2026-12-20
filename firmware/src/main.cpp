@@ -73,6 +73,12 @@ static constexpr float kDailyUseKg = 0.43f;  // consumo médio estimado (kg/dia)
 static constexpr const char* kMqttTopicTelemetry = "gas-seguro/telemetria";
 static constexpr const char* kMqttTopicEvents = "gas-seguro/eventos";
 static constexpr const char* kMqttTopicCommand = "gas-seguro/comando";
+static constexpr const char* kMqttTopicStatus = "gas-seguro/status";
+// QoS declarado (A127, ESP-09): will e subscribe de comando em QoS 1
+// (pelo menos uma vez); publish do PubSubClient é QoS 0 por limite da
+// biblioteca, compensado pela telemetria periódica retida.
+static constexpr uint8_t kMqttQosWill = 1;
+static constexpr uint8_t kMqttQosSubscribe = 1;
 
 static WiFiClientSecure wifiClient;
 static PubSubClient mqtt(wifiClient);
@@ -204,9 +210,14 @@ static void connectMqtt() {
   if (MQTT_USER[0] == '\0' || MQTT_PASSWORD[0] == '\0' ||
       GAS_COMMAND_SECRET[0] == '\0' || MQTT_CA_CERT[0] == '\0') return;
   wifiClient.setCACert(MQTT_CA_CERT);
-  const bool connected = mqtt.connect("gas-seguro-esp32", MQTT_USER, MQTT_PASSWORD);
+  // LWT (A127, ESP-09): queda do aparelho vira "offline" retido no
+  // broker; ao conectar, "online" retido substitui.
+  const bool connected = mqtt.connect("gas-seguro-esp32", MQTT_USER,
+                                      MQTT_PASSWORD, kMqttTopicStatus,
+                                      kMqttQosWill, true, "offline");
   if (connected) {
-    mqtt.subscribe(kMqttTopicCommand);
+    mqtt.publish(kMqttTopicStatus, "online", true);
+    mqtt.subscribe(kMqttTopicCommand, kMqttQosSubscribe);
   }
 }
 
