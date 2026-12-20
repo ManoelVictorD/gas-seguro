@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@fastify/static": "^11.0.0",
-    "fastify": "^5.2.1",
+    "fastify": "^5.12.9",
     "mqtt": "^5.10.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
