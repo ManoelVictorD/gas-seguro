@@ -3,22 +3,22 @@
 // teste real executando nesta suite do CI, so com a biblioteca padrao.
 // Camadas cobertas aqui: Pentest, Snapshot, Responsivo, i18n.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-const itLongo = (nome, fn) => it(nome, fn, 60000);
+const itLongo = (nome: string, fn: () => Promise<void>) => it(nome, fn, 60000);
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const CFG = {"repo": "gas-seguro", "rootRel": "../..", "html": "panel/index.html", "cssFiles": ["panel/elevacao-a11y.css", "panel/src/styles.css"], "dataFiles": [], "storageKeys": [], "sw": [], "manifest": [], "enginesNode": ">=24.24.0", "snapshotFile": "simulator/src/esp14-snapshot.json", "budgetGzip": 0};
+const CFG: { repo: string; rootRel: string; html: string | null; cssFiles: string[]; dataFiles: string[]; storageKeys: string[]; sw: string[]; manifest: string[]; enginesNode: string | null | undefined; snapshotFile: string | null; budgetGzip: number } = {"repo": "gas-seguro", "rootRel": "../..", "html": "panel/index.html", "cssFiles": ["panel/elevacao-a11y.css", "panel/src/styles.css"], "dataFiles": [], "storageKeys": [], "sw": [], "manifest": [], "enginesNode": ">=24.24.0", "snapshotFile": "simulator/src/esp14-snapshot.json", "budgetGzip": 0};
 const ROOT = process.env.ESP14_ROOT
   ? resolve(process.env.ESP14_ROOT)
   : resolve(dirname(fileURLToPath(import.meta.url)), CFG.rootRel);
-const ler = (rel) => readFileSync(join(ROOT, rel), "utf8");
-const existe = (rel) => existsSync(join(ROOT, rel));
+const ler = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+const existe = (rel: string) => existsSync(join(ROOT, rel));
 const html = CFG.html && existe(CFG.html) ? ler(CFG.html) : "";
 const css = CFG.cssFiles.filter(existe).map(ler).join("\n");
-function arquivos(dir, exts, acc = []) {
+function arquivos(dir: string, exts: string[], acc: string[] = []) {
   const abs = join(ROOT, dir);
   if (!existsSync(abs)) return acc;
   for (const nome of readdirSync(abs)) {
@@ -37,7 +37,7 @@ const codigo = arquivos("", [".js", ".mjs", ".ts", ".tsx"])
   .map((f) => { try { return ler(f); } catch { return ""; } })
   .join("\n");
 // PRNG com semente fixa: a mesma semente reexecuta a mesma falha (A159).
-function rng(semente) {
+function rng(semente: number) {
   let a = semente >>> 0;
   return () => {
     a |= 0; a = (a + 0x6d2b79f5) | 0;
@@ -67,7 +67,7 @@ describe("ESP-14 pentest de superficie", () => {
 
 describe("ESP-14 snapshot estrutural", () => {
   it("estrutura da pagina igual ao snapshot versionado", () => {
-    const snap = JSON.parse(ler(CFG.snapshotFile));
+    const snap = JSON.parse(ler(CFG.snapshotFile ?? ""));
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]).sort();
     const titulos = [...html.matchAll(/<h([1-6])[^>]*>([^<]*)</g)]
       .map((m) => `h${m[1]}:${m[2].trim()}`);
