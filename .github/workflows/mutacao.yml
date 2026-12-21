@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
+          # Lockfile vive em simulator/; sem isto o setup-node procura
+          # na raiz e o job morre antes da mutação (run 50812753551).
+          cache-dependency-path: simulator/package-lock.json
       - run: npm ci --ignore-scripts
         working-directory: simulator
       - name: Mutação dirigida (break 100%)
