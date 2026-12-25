@@ -19,11 +19,11 @@ interface GasEvent {
 }
 
 const STATE_LABEL: Record<Estado, string> = {
-  normal: "Seguro — sem vazamento",
-  atencao: "Atenção — gás elevado",
-  alerta: "Alerta — vazamento suspeito",
-  emergencia: "Crítico — gás cortado",
-  falha: "Crítico — falha no sensor",
+  normal: "Seguro: sem vazamento",
+  atencao: "Atenção: gás elevado",
+  alerta: "Alerta: vazamento suspeito",
+  emergencia: "Crítico: gás cortado",
+  falha: "Crítico: falha no sensor",
 };
 
 const STATE_ICON: Record<Estado, string> = {
@@ -120,7 +120,7 @@ export default function App() {
     <div className="page">
       <div className="topbar" aria-hidden="true" />
       <div className="disclaimer" role="alert">
-        <strong>⚠ Auxílio de segurança em protótipo — NÃO é um detector certificado.</strong> Não
+        <strong>⚠ Auxílio de segurança em protótipo, NÃO é um detector certificado.</strong> Não
         substitui detector certificado nem a inspeção do botijão/regulador. Em caso de cheiro de
         gás, ventile o ambiente e chame os bombeiros: <strong>193</strong>.
       </div>
@@ -133,7 +133,7 @@ export default function App() {
         </div>
         <div className={`state-badge st-${estado}`} style={{ borderColor: STATE_COLOR[estado] }}>
           <span className="state-icon" aria-hidden="true">{STATE_ICON[estado]}</span>
-          {hasData ? STATE_LABEL[estado] : "Sem dados — inicie o simulador"}
+          {hasData ? STATE_LABEL[estado] : "Sem dados: inicie o simulador"}
         </div>
       </header>
 
@@ -170,7 +170,7 @@ export default function App() {
               </div>
               <div>
                 <dt>Dias estimados</dt>
-                <dd>{telemetry!.dias_restantes === null ? "—" : `~${telemetry!.dias_restantes} dias`}</dd>
+                <dd>{telemetry!.dias_restantes === null ? "-" : `~${telemetry!.dias_restantes} dias`}</dd>
               </div>
             </dl>
           ) : (
@@ -181,14 +181,13 @@ export default function App() {
             </p>
           )}
           <p className="fineprint">
-            O valor em "ppm" é uma estimativa educativa a partir da subida relativa do MQ-2 —
-            nunca uma medição certificada. Limiares: atenção 1,5× · alerta 2,5× por 30 s ·
+            O valor em "ppm" é uma estimativa educativa a partir da subida relativa do MQ-2, nunca uma medição certificada. Limiares: atenção 1,5× · alerta 2,5× por 30 s ·
             emergência 4,0× ou subida rápida.
           </p>
         </section>
 
         <section className="card" aria-label="Gráficos">
-          <h2>Gás e peso — últimas leituras</h2>
+          <h2>Gás e peso: últimas leituras</h2>
           <h3>Razão de gás (× baseline)</h3>
           <Sparkline points={gasPoints} color="#ea580c" />
           <h3>Peso do botijão (kg)</h3>
@@ -213,7 +212,7 @@ export default function App() {
           </div>
           {msg && <p className="msg" role="status">{msg}</p>}
           <p className="fineprint">
-            O rearme é manual e só funciona com o gás abaixo do limiar — a válvula nunca reabre
+            O rearme é manual e só funciona com o gás abaixo do limiar, a válvula nunca reabre
             sozinha. O corte local funciona mesmo sem Wi-Fi.
           </p>
         </section>

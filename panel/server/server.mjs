@@ -315,7 +315,7 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
     app.register(fastifyStatic, { root: dist, prefix: "/" });
   } else {
     app.get("/", async () => ({
-      aviso: "painel React ainda não compilado — rode `npm run build` em panel/",
+      aviso: "painel React ainda não compilado, rode `npm run build` em panel/",
       api: ["/api/health", "/api/state", "/api/events", "/api/history"],
     }));
   }
@@ -349,14 +349,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       await wired.app.listen({ port: PORT, host: HOST });
       console.log(`gas-seguro: painel em http://${HOST}:${PORT}`);
     } else {
-      console.warn("gas-seguro: pacote mqtt não instalado no painel — modo demonstração");
+      console.warn("gas-seguro: pacote mqtt não instalado no painel, modo demonstração");
       const { app } = createServer();
       await app.listen({ port: PORT, host: HOST });
-      console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker — modo demonstração)`);
+      console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker, modo demonstração)`);
     }
   } else {
     const { app } = createServer();
     await app.listen({ port: PORT, host: HOST });
-    console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker — modo demonstração)`);
+    console.log(`gas-seguro: painel em http://${HOST}:${PORT} (sem broker, modo demonstração)`);
   }
 }
