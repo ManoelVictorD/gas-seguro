@@ -17,6 +17,7 @@
 #include <esp_task_wdt.h>
 #include <Preferences.h>
 #include "esp09_guard.h"
+#include "esp10_freio.h"
 #include "esp09_ota.h"
 #include <ESP32Servo.h>
 #include <HX711.h>
@@ -372,7 +373,14 @@ void loop() {
                                     strlen(payload));
     (void)crc;  // CRC calculado para integridade; registrado no log serial.
     Serial.printf("crc=%04x %s\n", crc, payload);
-    mqtt.publish(kMqttTopicTelemetry, payload, true);
+    // ESP-10 (A183): freio adaptativo só da telemetria periódica.
+    // Evento de emergência, corte de válvula e buzzer nunca freiam.
+    static gasseguro::FreioTelemetria freio;
+    const float sorteio = static_cast<float>(now % 1000) / 1000.0f;
+    if (freio.PodeEnviar(now, sorteio) &&
+        mqtt.publish(kMqttTopicTelemetry, payload, true)) {
+      freio.RegistrarAceito(now);
+    }
   }
 
   delay(100);

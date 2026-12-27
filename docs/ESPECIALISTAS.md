@@ -124,3 +124,16 @@ comando em `docs/PROVISIONAMENTO-ESP09.md` e
 `tools/provisionar_hardware.sh`, que recusa sem hardware. Veredito
 ESP-09: PASSA no provado em software/CI; o físico está nomeado com
 prova, não como pendência de software.
+
+## Passada ESP-08 a ESP-14 em 2026-12-27 (baseline A183)
+
+Vereditos amarrados ao HEAD base `fb5309e1ff8c09c88028a1f9b28a1c05a1294ae8` e aplicados no commit
+desta passada, um dono por repositório, sem exceção escondida.
+
+- ESP-08 desktop: N/A por superfície inexistente. Não há Electron; o produto é ESP32 com MQ-2 e célula de carga, painel web local e simulador, sem binário desktop.
+- ESP-09 IoT: PASSA. Telemetria MQTT inventariada e examinada em busca de anomalia de segurança em `docs/FIRMWARE.md`, separando o que é leitura periódica do que é evento de emergência.
+- ESP-10 cloud e SRE: PASSA. A telemetria periódica MQTT ganhou freio adaptativo no firmware (`firmware/src/esp10_freio.h`, janela de 5 minutos, fator 2), espelhado e testado em `simulator/src/freioTelemetria.ts`; evento de emergência, corte de válvula e buzzer nunca freiam.
+- ESP-11 ofensiva: N/A nomeado. Sem WebSocket em código ou dependência; o painel fala HTTP de mesma origem com o servidor local e o aparelho fala MQTT com TLS e autenticação ao broker.
+- ESP-12 defensiva: PASSA. PW.8 decidido antes da entrega: partição do peso do botijão e freio da telemetria, porque revisão não prova tara, clamp nem recusa local; CI do simulador, do painel e do firmware nativo executou, achados triados, nenhum aberto.
+- ESP-13 privacidade: PASSA. Programa do art. 50 no `PRIVACY.md` sobre o fluxo real: peso, razão de gás, estado e eventos da casa, sem nome de morador no aparelho.
+- ESP-14 QA: PASSA. `simulator/src/particao-equivalencia-esp14.test.ts` exerce 7 de 7 partições do peso do P13, incluindo NaN e consumo zerado como inválidas.
