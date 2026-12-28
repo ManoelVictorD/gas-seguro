@@ -336,7 +336,7 @@ export function createServer({ mqttClient = null, clock = () => new Date(), data
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let mqttClient = null;
   if (BROKER) {
-    const mqtt = await import("mqtt").catch(() => null);
+    const mqtt = await import("mqtt").catch((e) => { console.error("gas-seguro: biblioteca MQTT indisponivel, painel sem broker:", e.message); return null; });
     if (mqtt) {
       validarBrokerSeguro(BROKER, { user: MQTT_USER, password: MQTT_PASSWORD, insecureLocal: process.env.GAS_MQTT_INSECURE_LOCAL === "1" });
       if (!COMMAND_SECRET) throw new Error("GAS_COMMAND_SECRET obrigatório com broker (comando assinado)");

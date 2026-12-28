@@ -137,3 +137,27 @@ desta passada, um dono por repositório, sem exceção escondida.
 - ESP-12 defensiva: PASSA. PW.8 decidido antes da entrega: partição do peso do botijão e freio da telemetria, porque revisão não prova tara, clamp nem recusa local; CI do simulador, do painel e do firmware nativo executou, achados triados, nenhum aberto.
 - ESP-13 privacidade: PASSA. Programa do art. 50 no `PRIVACY.md` sobre o fluxo real: peso, razão de gás, estado e eventos da casa, sem nome de morador no aparelho.
 - ESP-14 QA: PASSA. `simulator/src/particao-equivalencia-esp14.test.ts` exerce 7 de 7 partições do peso do P13, incluindo NaN e consumo zerado como inválidas.
+
+## ESP-15 a ESP-21, 2026-12-28
+
+- ESP-15 imagem responsiva: N/A nomeado. O painel nao exibe imagem
+  raster de conteudo; botijao, peso e estado sao desenho e numero.
+- ESP-16 titulo de pagina: PASSA aplicado. O titulo generico de
+  painel de controle virou titulo descritivo do botijao, da valvula
+  e dos alertas da casa, vista unica do painel.
+- ESP-17 excecao capturada: PASSA aplicado. Varredura executada: as
+  cinco capturas vazias da verificacao visual e a importacao do MQTT
+  que devolvia nulo em silencio passaram a registrar aviso nomeado;
+  telemetria e evento malformados seguem descartados com o motivo
+  escrito no bloco, sem derrubar o painel.
+- ESP-18 variavel de ambiente: PASSA aplicado. O .env.example
+  existente foi completado com QA, CI, chaves ESP-09 como segredo de
+  Actions, raiz ESP-14, capturas e a chave de bancada sem TLS, sem
+  valor real.
+- ESP-19 revisao de dependencia: PASSA conferido no ci.yml, pull
+  request, SHA completo e fail-on-severity high.
+- ESP-20 alerta acionavel: PASSA. Criterio no docs/SLO.md para
+  vazamento, corte de valvula e fim do botijao com acao da pessoa.
+- ESP-21 esquema de dados de modelo: N/A nomeado. Sem treino nem
+  inferencia; peso, razao de gas e maquina de estados sao regra e
+  medicao deterministica.
