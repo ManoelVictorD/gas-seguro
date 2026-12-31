@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "mqtt": "^5.10.3"
+    "mqtt": "^5.18.1"
   },
   "description": "Simulador do gas-seguro: sensores virtuais + mesma máquina de estados do firmware, publicando nos mesmos tópicos MQTT.",
   "devDependencies": {
