@@ -5,7 +5,7 @@
   "description": "Simulador do gas-seguro: sensores virtuais + mesma máquina de estados do firmware, publicando nos mesmos tópicos MQTT.",
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^5.1.2"
